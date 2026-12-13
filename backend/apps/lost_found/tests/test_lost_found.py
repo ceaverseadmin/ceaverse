@@ -163,6 +163,35 @@ class TestPublicLookup:
         titles = [item["title"] for item in env(response)["data"]]
         assert titles == ["Lost calculator"]
 
+    def test_found_filter_includes_matched_and_resolved_lost_items(
+        self, api_client
+    ):
+        LostFoundItem.objects.create(**submit_payload(title="Found wallet"))
+        LostFoundItem.objects.create(
+            **submit_payload(
+                item_type="lost",
+                title="Lost calculator",
+                status=LostFoundItem.Status.OPEN,
+            )
+        )
+        LostFoundItem.objects.create(
+            **submit_payload(
+                item_type="lost",
+                title="Matched ring",
+                status=LostFoundItem.Status.MATCHED,
+            )
+        )
+        LostFoundItem.objects.create(
+            **submit_payload(
+                item_type="lost",
+                title="Resolved watch",
+                status=LostFoundItem.Status.RESOLVED,
+            )
+        )
+        response = api_client.get(ITEMS_URL, {"item_type": "found"})
+        titles = sorted(item["title"] for item in env(response)["data"])
+        assert titles == ["Found wallet", "Matched ring", "Resolved watch"]
+
     def test_public_found_saves_founder_and_marks_matched(self, api_client):
         item = LostFoundItem.objects.create(
             **submit_payload(item_type="lost", title="Lost calculator")

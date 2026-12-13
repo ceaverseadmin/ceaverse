@@ -6,6 +6,7 @@ administrators manage items and their status.
 from accounts.audit import log_action
 from accounts.models import ActivityLog
 from accounts.permissions import IsAdminOrHigher
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny
@@ -41,7 +42,18 @@ class PublicItemListView(APIView):
         item_type = request.query_params.get("item_type")
         category = request.query_params.get("category")
         status_filter = request.query_params.get("status")
-        if item_type:
+        if item_type == LostFoundItem.ItemType.FOUND:
+            queryset = queryset.filter(
+                Q(item_type=LostFoundItem.ItemType.FOUND)
+                | Q(
+                    item_type=LostFoundItem.ItemType.LOST,
+                    status__in=[
+                        LostFoundItem.Status.MATCHED,
+                        LostFoundItem.Status.RESOLVED,
+                    ],
+                )
+            )
+        elif item_type:
             queryset = queryset.filter(item_type=item_type)
         if category:
             queryset = queryset.filter(category=category)

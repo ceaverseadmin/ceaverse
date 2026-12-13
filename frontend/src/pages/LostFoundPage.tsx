@@ -358,75 +358,75 @@ function ItemDetailsList({
 }) {
   const locationLabel = item.item_type === 'lost' ? 'Lost at' : 'Found at'
   const contactText = item.contact_email || item.contact_name
+  const founderText = [
+    item.founder_name,
+    item.founder_contact,
+    [item.founder_course, item.founder_year_level].filter(Boolean).join(' '),
+    item.founder_location,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <dl className={`text-sm ${className}`}>
-      <div className="flex items-baseline gap-1.5">
-        <dt className="shrink-0 font-medium text-slate-700">Item:</dt>
-        <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
-          {categoryLabel(item.category)}
-        </dd>
-      </div>
-      {item.location && (
-        <div className="flex items-baseline gap-1.5">
-          <dt className="shrink-0 font-medium text-slate-700">{locationLabel}:</dt>
-          <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
-            {item.location}
-          </dd>
+    <div className={`space-y-3 text-sm ${className}`}>
+      {founderText && (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+            Founder
+          </p>
+          <p className="mt-0.5 text-emerald-800">{founderText}</p>
         </div>
       )}
-      {linkContact
-        ? (item.contact_name || item.contact_email) && (
-            <div className="flex flex-wrap items-baseline gap-1.5">
-              <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
-              <dd className="text-slate-600">
-                {item.contact_name && (
-                  <span className="font-medium text-slate-800">
-                    {item.contact_name}
-                    {item.contact_email ? ' · ' : ''}
-                  </span>
-                )}
-                {item.contact_email && (
-                  <a
-                    href={`mailto:${item.contact_email}`}
-                    className="text-brand-600 transition hover:text-brand-700"
-                  >
-                    {item.contact_email}
-                  </a>
-                )}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Other Details
+        </p>
+        <dl className="mt-0.5 space-y-1">
+          <div className="flex items-baseline gap-1.5">
+            <dt className="shrink-0 font-medium text-slate-700">Item:</dt>
+            <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
+              {categoryLabel(item.category)}
+            </dd>
+          </div>
+          {item.location && (
+            <div className="flex items-baseline gap-1.5">
+              <dt className="shrink-0 font-medium text-slate-700">{locationLabel}:</dt>
+              <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
+                {item.location}
               </dd>
             </div>
-          )
-        : contactText && (
-            <div className="flex items-baseline gap-1.5">
-              <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
-              <dd className="truncate text-brand-600">{contactText}</dd>
-            </div>
           )}
-      {(item.founder_name ||
-        item.founder_contact ||
-        item.founder_course ||
-        item.founder_year_level ||
-        item.founder_location) && (
-        <div className="flex items-baseline gap-1.5">
-          <dt className="shrink-0 font-medium text-emerald-700">Founder:</dt>
-          <dd
-            className={linkContact ? 'text-emerald-800' : 'truncate text-emerald-800'}
-          >
-            {[
-              item.founder_name,
-              item.founder_contact,
-              [item.founder_course, item.founder_year_level]
-                .filter(Boolean)
-                .join(' '),
-              item.founder_location,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </dd>
-        </div>
-      )}
-    </dl>
+          {linkContact
+            ? (item.contact_name || item.contact_email) && (
+                <div className="flex flex-wrap items-baseline gap-1.5">
+                  <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
+                  <dd className="text-slate-600">
+                    {item.contact_name && (
+                      <span className="font-medium text-slate-800">
+                        {item.contact_name}
+                        {item.contact_email ? ' · ' : ''}
+                      </span>
+                    )}
+                    {item.contact_email && (
+                      <a
+                        href={`mailto:${item.contact_email}`}
+                        className="text-brand-600 transition hover:text-brand-700"
+                      >
+                        {item.contact_email}
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              )
+            : contactText && (
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
+                  <dd className="truncate text-brand-600">{contactText}</dd>
+                </div>
+              )}
+        </dl>
+      </div>
+    </div>
   )
 }
 
@@ -622,7 +622,7 @@ function ItemDetailModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-soft"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-soft"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
@@ -662,7 +662,7 @@ function ItemDetailModal({
           <img
             src={item.image}
             alt={item.title}
-            className={`h-56 w-full object-cover ${claimed ? 'opacity-60' : ''}`}
+            className={`h-64 w-full object-cover sm:h-80 ${claimed ? 'opacity-60' : ''}`}
           />
         )}
 
