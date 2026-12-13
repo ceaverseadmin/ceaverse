@@ -218,8 +218,13 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # ---------------------------------------------------------------------------
 # Email Configuration (Brevo/SMTP)
 # ---------------------------------------------------------------------------
-# Default to console backend for development
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Default to console backend for development. Set EMAIL_BACKEND in the
+# environment (e.g. django.core.mail.backends.smtp.EmailBackend) to send
+# real email.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend",
+)
 EMAIL_HOST = env("EMAIL_HOST", default="smtp-relay.brevo.com")
 EMAIL_PORT = env("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
