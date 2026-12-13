@@ -29,9 +29,20 @@ class PublicItemSerializer(serializers.ModelSerializer):
             "contact_email",
             "status",
             "claimed_at",
+            "founder_name",
+            "founder_contact",
+            "found_at",
             "created_at",
         ]
-        read_only_fields = ["id", "status", "claimed_at", "created_at"]
+        read_only_fields = [
+            "id",
+            "status",
+            "claimed_at",
+            "founder_name",
+            "founder_contact",
+            "found_at",
+            "created_at",
+        ]
 
 
 class PublicCreateSerializer(PublicItemSerializer):
@@ -61,6 +72,25 @@ class PublicCreateSerializer(PublicItemSerializer):
         return attrs
 
 
+class FoundReportSerializer(serializers.Serializer):
+    """Payload when a visitor reports finding a lost item."""
+
+    founder_name = serializers.CharField(max_length=120)
+    founder_contact = serializers.CharField(max_length=200)
+
+    def validate_founder_name(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Founder name is required.")
+        return cleaned
+
+    def validate_founder_contact(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Contact details are required.")
+        return cleaned
+
+
 class AdminItemSerializer(serializers.ModelSerializer):
     image = serializers.ImageField(
         required=False,
@@ -83,6 +113,9 @@ class AdminItemSerializer(serializers.ModelSerializer):
             "contact_email",
             "status",
             "claimed_at",
+            "founder_name",
+            "founder_contact",
+            "found_at",
             "is_public",
             "created_at",
             "updated_at",
@@ -90,6 +123,7 @@ class AdminItemSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "claimed_at",
+            "found_at",
             "created_at",
             "updated_at",
         ]

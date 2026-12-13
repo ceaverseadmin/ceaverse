@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from .models import LostFoundItem
 from .serializers import (
     AdminItemSerializer,
+    FoundReportSerializer,
     PublicCreateSerializer,
     PublicItemSerializer,
 )
@@ -113,6 +114,71 @@ class ClaimItemView(APIView):
             {
                 "success": True,
                 "message": "Marked as claimed.",
+                "data": PublicItemSerializer(item).data,
+                "errors": None,
+            }
+        )
+
+
+class FoundItemView(APIView):
+    """Public action to submit founder details for an open lost item."""
+
+    permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "submit"
+
+    def patch(self, request, pk):
+        item = LostFoundItem.objects.filter(pk=pk, is_public=True).first()
+        if item is None:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Report not found.",
+                    "data": None,
+                    "errors": None,
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if item.item_type != LostFoundItem.ItemType.LOST:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Only lost items can be reported as found.",
+                    "data": None,
+                    "errors": None,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if item.status != LostFoundItem.Status.OPEN:
+            return Response(
+                {
+                    "success": False,
+                    "message": "This lost item is already reported found or claimed.",
+                    "data": None,
+                    "errors": None,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = FoundReportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item.founder_name = serializer.validated_data["founder_name"]
+        item.founder_contact = serializer.validated_data["founder_contact"]
+        item.found_at = timezone.now()
+        item.status = LostFoundItem.Status.MATCHED
+        item.save(
+            update_fields=[
+                "founder_name",
+                "founder_contact",
+                "found_at",
+                "status",
+                "updated_at",
+            ]
+        )
+        return Response(
+            {
+                "success": True,
+                "message": "Founder details saved.",
                 "data": PublicItemSerializer(item).data,
                 "errors": None,
             }

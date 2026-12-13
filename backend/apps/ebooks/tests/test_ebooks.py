@@ -197,6 +197,44 @@ class TestAdminManagement:
         book.refresh_from_db()
         assert book.category == Book.Category.RESEARCH
 
+    def test_admin_can_create_and_filter_custom_category(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        payload = make_book(
+            title="CE Board Reviewer",
+            category="  Board Reviewer  ",
+            is_active=True,
+        )
+        response = api_client.post(BOOKS_URL, payload, format="multipart", **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert env(response)["data"]["category"] == "Board Reviewer"
+
+        filtered = api_client.get(BOOKS_URL, {"category": "Board Reviewer"})
+        assert [b["title"] for b in env(filtered)["data"]["results"]] == [
+            "CE Board Reviewer"
+        ]
+
+    def test_categories_endpoint_lists_distinct_values(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        Book.objects.create(
+            title="Active Custom",
+            category="Board Reviewer",
+            file=SimpleUploadedFile("a.pdf", PDF_MINIMAL, content_type="application/pdf"),
+        )
+        Book.objects.create(
+            title="Hidden Custom",
+            category="Secret Notes",
+            is_active=False,
+            file=SimpleUploadedFile("b.pdf", PDF_MINIMAL, content_type="application/pdf"),
+        )
+
+        public_res = api_client.get(f"{BOOKS_URL}categories/")
+        assert public_res.status_code == status.HTTP_200_OK
+        assert env(public_res)["data"] == ["Board Reviewer"]
+
+        admin_res = api_client.get(f"{ADMIN_BOOKS_URL}categories/", **headers)
+        assert admin_res.status_code == status.HTTP_200_OK
+        assert env(admin_res)["data"] == ["Board Reviewer", "Secret Notes"]
+
 
 # ---------------------------------------------------------------------------
 # Admin catalog

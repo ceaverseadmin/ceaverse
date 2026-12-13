@@ -1,11 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { X } from 'lucide-react'
+import { CheckCircle2, X } from 'lucide-react'
 import { ErrorState, EmptyState, PageHeader } from '../components/Feedback'
+import { Modal } from '../components/Modal'
 import { LostFoundPageSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate, titleCase } from '../lib/format'
-import { claimLostFound, fetchLostFound } from '../lib/services'
+import {
+  claimLostFound,
+  fetchLostFound,
+  reportLostFoundItemFound,
+} from '../lib/services'
 import type { LostFoundItem } from '../lib/types'
 
 const filters = [
@@ -18,6 +23,7 @@ const filters = [
 export default function LostFoundPage() {
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<LostFoundItem | null>(null)
+  const [reportingFound, setReportingFound] = useState<LostFoundItem | null>(null)
   const queryClient = useQueryClient()
   const active = filters.find((f) => f.value === filter) ?? filters[0]
   const { data, isLoading, isError } = useQuery({
@@ -30,13 +36,35 @@ export default function LostFoundPage() {
     mutationFn: claimLostFound,
     onSuccess: () => {
       setSelected(null)
-      queryClient.invalidateQueries({ queryKey: ['lost-found', active.value] })
+      queryClient.invalidateQueries({ queryKey: ['lost-found'] })
+    },
+  })
+
+  const foundMutation = useMutation({
+    mutationFn: ({
+      id,
+      founder_name,
+      founder_contact,
+    }: {
+      id: string
+      founder_name: string
+      founder_contact: string
+    }) => reportLostFoundItemFound(id, { founder_name, founder_contact }),
+    onSuccess: (updated) => {
+      setReportingFound(null)
+      if (selected?.id === updated.id) setSelected(updated)
+      queryClient.invalidateQueries({ queryKey: ['lost-found'] })
     },
   })
 
   const handleClaim = () => {
     if (!selected) return
     if (window.confirm('Mark this item as claimed?')) claimMutation.mutate(selected.id)
+  }
+
+  const openFoundModal = (item: LostFoundItem) => {
+    foundMutation.reset()
+    setReportingFound(item)
   }
 
   return (
@@ -93,12 +121,21 @@ export default function LostFoundPage() {
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((item) => {
             const claimed = item.status === 'resolved'
+            const isMatched = item.status === 'matched'
+            const canReportFound = item.item_type === 'lost' && item.status === 'open'
             return (
-              <button
+              <div
                 key={item.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelected(item)}
-                className={`group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setSelected(item)
+                  }
+                }}
+                className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   claimed
                     ? 'opacity-60 transition hover:opacity-80'
                     : 'transition-all duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-card-hover'
@@ -125,6 +162,11 @@ export default function LostFoundPage() {
                     >
                       {titleCase(item.item_type)}
                     </span>
+                    {isMatched && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                        Founder Reported
+                      </span>
+                    )}
                     {claimed && (
                       <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                         Claimed
@@ -139,16 +181,32 @@ export default function LostFoundPage() {
                     {item.title}
                   </h3>
                   {item.description && (
-                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                    <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                      <span className="font-medium text-slate-700">Description:</span>{' '}
                       {item.description}
                     </p>
                   )}
-                  <p className="mt-auto pt-3 text-sm text-slate-500">
-                    {categoryLabel(item.category)}
-                    {item.location ? ` · ${item.location}` : ''}
-                  </p>
+                  <ItemDetailsList
+                    item={item}
+                    className="mt-auto space-y-1 border-t border-slate-100 pt-3"
+                  />
+                  {canReportFound && (
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openFoundModal(item)
+                        }}
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                        Found
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </button>
+              </div>
             )
           })}
         </div>
@@ -160,9 +218,184 @@ export default function LostFoundPage() {
           claiming={claimMutation.isPending}
           onClose={() => setSelected(null)}
           onClaim={handleClaim}
+          onReportFound={() => openFoundModal(selected)}
+        />
+      )}
+
+      {reportingFound && (
+        <FoundReportModal
+          item={reportingFound}
+          submitting={foundMutation.isPending}
+          error={foundMutation.isError}
+          onClose={() => setReportingFound(null)}
+          onSubmit={(values) =>
+            foundMutation.mutate({ id: reportingFound.id, ...values })
+          }
         />
       )}
     </div>
+  )
+}
+
+function ItemDetailsList({
+  item,
+  linkContact = false,
+  className = '',
+}: {
+  item: LostFoundItem
+  linkContact?: boolean
+  className?: string
+}) {
+  const locationLabel = item.item_type === 'lost' ? 'Lost at' : 'Found at'
+  const contactText = item.contact_email || item.contact_name
+
+  return (
+    <dl className={`text-sm ${className}`}>
+      <div className="flex items-baseline gap-1.5">
+        <dt className="shrink-0 font-medium text-slate-700">Item:</dt>
+        <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
+          {categoryLabel(item.category)}
+        </dd>
+      </div>
+      {item.location && (
+        <div className="flex items-baseline gap-1.5">
+          <dt className="shrink-0 font-medium text-slate-700">{locationLabel}:</dt>
+          <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
+            {item.location}
+          </dd>
+        </div>
+      )}
+      {linkContact
+        ? (item.contact_name || item.contact_email) && (
+            <div className="flex flex-wrap items-baseline gap-1.5">
+              <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
+              <dd className="text-slate-600">
+                {item.contact_name && (
+                  <span className="font-medium text-slate-800">
+                    {item.contact_name}
+                    {item.contact_email ? ' · ' : ''}
+                  </span>
+                )}
+                {item.contact_email && (
+                  <a
+                    href={`mailto:${item.contact_email}`}
+                    className="text-brand-600 transition hover:text-brand-700"
+                  >
+                    {item.contact_email}
+                  </a>
+                )}
+              </dd>
+            </div>
+          )
+        : contactText && (
+            <div className="flex items-baseline gap-1.5">
+              <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
+              <dd className="truncate text-brand-600">{contactText}</dd>
+            </div>
+          )}
+      {(item.founder_name || item.founder_contact) && (
+        <div className="flex items-baseline gap-1.5">
+          <dt className="shrink-0 font-medium text-emerald-700">Founder:</dt>
+          <dd
+            className={linkContact ? 'text-emerald-800' : 'truncate text-emerald-800'}
+          >
+            {[item.founder_name, item.founder_contact].filter(Boolean).join(' · ')}
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
+function FoundReportModal({
+  item,
+  submitting,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  item: LostFoundItem
+  submitting: boolean
+  error: boolean
+  onClose: () => void
+  onSubmit: (values: { founder_name: string; founder_contact: string }) => void
+}) {
+  const [founderName, setFounderName] = useState('')
+  const [founderContact, setFounderContact] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    onSubmit({
+      founder_name: founderName.trim(),
+      founder_contact: founderContact.trim(),
+    })
+  }
+
+  return (
+    <Modal title={`Found: ${item.title}`} onClose={onClose} size="md">
+      <p className="text-sm text-slate-600">
+        Enter your contact details so the owner can reach out to claim their item.
+      </p>
+      {error && (
+        <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
+          Could not submit founder details. Please check the fields and try again.
+        </p>
+      )}
+      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <div>
+          <label
+            htmlFor="founder-name"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Name
+          </label>
+          <input
+            id="founder-name"
+            type="text"
+            required
+            maxLength={120}
+            value={founderName}
+            onChange={(e) => setFounderName(e.target.value)}
+            placeholder="Your full name"
+            className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="founder-contact"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Email / FB Account / Mobile #
+          </label>
+          <input
+            id="founder-contact"
+            type="text"
+            required
+            maxLength={200}
+            value={founderContact}
+            onChange={(e) => setFounderContact(e.target.value)}
+            placeholder="e.g. email, fb.com/username, or 09XXXXXXXXX"
+            className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {submitting ? 'Submitting…' : 'Submit Founder Details'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
@@ -171,13 +404,16 @@ function ItemDetailModal({
   claiming,
   onClose,
   onClaim,
+  onReportFound,
 }: {
   item: LostFoundItem
   claiming: boolean
   onClose: () => void
   onClaim: () => void
+  onReportFound: () => void
 }) {
   const claimed = item.status === 'resolved'
+  const canReportFound = item.item_type === 'lost' && item.status === 'open'
 
   return (
     <div
@@ -227,39 +463,22 @@ function ItemDetailModal({
 
         <div className="p-6">
           <h2 className="text-xl font-bold text-slate-900">{item.title}</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {categoryLabel(item.category)}
-            {item.location ? ` · ${item.location}` : ''}
-          </p>
           {item.description && (
-            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+              <span className="font-medium text-slate-700">Description:</span>{' '}
               {item.description}
             </p>
           )}
+          <ItemDetailsList
+            item={item}
+            linkContact
+            className="mt-4 space-y-1.5 rounded-xl bg-slate-50 px-4 py-3"
+          />
 
           {claimed && item.claimed_at && (
             <p className="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
               Claimed on {formatDate(item.claimed_at)}
             </p>
-          )}
-
-          {(item.contact_name || item.contact_email) && (
-            <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Contact
-              </p>
-              {item.contact_name && (
-                <p className="mt-1 font-medium text-slate-800">{item.contact_name}</p>
-              )}
-              {item.contact_email && (
-                <a
-                  href={`mailto:${item.contact_email}`}
-                  className="text-brand-600 transition hover:text-brand-700"
-                >
-                  {item.contact_email}
-                </a>
-              )}
-            </div>
           )}
 
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
@@ -269,6 +488,15 @@ function ItemDetailModal({
             >
               Close
             </button>
+            {canReportFound && (
+              <button
+                type="button"
+                onClick={onReportFound}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+              >
+                Found
+              </button>
+            )}
             {!claimed ? (
               <button
                 onClick={onClaim}

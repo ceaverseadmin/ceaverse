@@ -126,6 +126,9 @@ export interface LostFoundItem {
   contact_email: string
   status: string
   claimed_at: string | null
+  founder_name: string
+  founder_contact: string
+  found_at: string | null
   created_at: string
 }
 

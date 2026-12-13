@@ -46,9 +46,7 @@ class Book(models.Model):
         validators=[validate_pdf],
     )
     url = models.URLField(max_length=500, blank=True, default="")
-    category = models.CharField(
-        max_length=20, choices=Category.choices, default=Category.TEXTBOOK
-    )
+    category = models.CharField(max_length=80, default=Category.TEXTBOOK)
     year_level = models.CharField(
         max_length=10, choices=YearLevel.choices, blank=True, default=""
     )

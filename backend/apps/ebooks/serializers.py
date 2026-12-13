@@ -17,6 +17,15 @@ class BookSerializer(serializers.ModelSerializer):
         validators=[validate_pdf],
     )
     url = serializers.URLField(required=False, allow_blank=True)
+    category = serializers.CharField(
+        max_length=80, required=False, default=Book.Category.TEXTBOOK
+    )
+
+    def validate_category(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Category cannot be blank.")
+        return cleaned
 
     class Meta:
         model = Book

@@ -62,6 +62,14 @@ export default function LostFoundAdminPage() {
                   <p className="text-xs text-slate-400">
                     {categoryLabel(item.category)}
                   </p>
+                  {(item.founder_name || item.founder_contact) && (
+                    <p className="mt-1 text-xs text-emerald-700">
+                      Founder:{' '}
+                      {[item.founder_name, item.founder_contact]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <span

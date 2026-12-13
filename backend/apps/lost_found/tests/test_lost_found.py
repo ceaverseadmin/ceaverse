@@ -163,6 +163,56 @@ class TestPublicLookup:
         titles = [item["title"] for item in env(response)["data"]]
         assert titles == ["Lost calculator"]
 
+    def test_public_found_saves_founder_and_marks_matched(self, api_client):
+        item = LostFoundItem.objects.create(
+            **submit_payload(item_type="lost", title="Lost calculator")
+        )
+        response = api_client.patch(
+            f"{ITEMS_URL}{item.id}/found/",
+            {
+                "founder_name": "  Mark Cruz  ",
+                "founder_contact": "  09171234567 / fb.com/mark  ",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert item.status == LostFoundItem.Status.MATCHED
+        assert item.founder_name == "Mark Cruz"
+        assert item.founder_contact == "09171234567 / fb.com/mark"
+        assert item.found_at is not None
+
+    def test_public_found_rejects_found_type_and_duplicate_reports(self, api_client):
+        found_item = LostFoundItem.objects.create(**submit_payload(item_type="found"))
+        res1 = api_client.patch(
+            f"{ITEMS_URL}{found_item.id}/found/",
+            {"founder_name": "Mark", "founder_contact": "09171234567"},
+            format="json",
+        )
+        assert res1.status_code == status.HTTP_400_BAD_REQUEST
+
+        lost_item = LostFoundItem.objects.create(**submit_payload(item_type="lost"))
+        api_client.patch(
+            f"{ITEMS_URL}{lost_item.id}/found/",
+            {"founder_name": "Mark", "founder_contact": "09171234567"},
+            format="json",
+        )
+        res2 = api_client.patch(
+            f"{ITEMS_URL}{lost_item.id}/found/",
+            {"founder_name": "Ana", "founder_contact": "ana@example.com"},
+            format="json",
+        )
+        assert res2.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_public_found_requires_name_and_contact(self, api_client):
+        item = LostFoundItem.objects.create(**submit_payload(item_type="lost"))
+        res = api_client.patch(
+            f"{ITEMS_URL}{item.id}/found/",
+            {"founder_name": "   ", "founder_contact": ""},
+            format="json",
+        )
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+
 
 # ---------------------------------------------------------------------------
 # Admin management

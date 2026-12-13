@@ -248,6 +248,13 @@ export async function fetchBooksAdmin(params?: {
   return unwrap(data)
 }
 
+export async function fetchBookCategoriesAdmin(): Promise<string[]> {
+  const { data } = await api.get<ApiEnvelope<string[]>>(
+    '/ebooks/admin/books/categories/',
+  )
+  return unwrap(data)
+}
+
 export async function createBook(payload: FormData): Promise<Book> {
   const { data } = await api.post<ApiEnvelope<Book>>('/ebooks/admin/books/', payload, {
     headers: { 'Content-Type': 'multipart/form-data' },
@@ -286,6 +293,10 @@ export interface AdminLostFoundItem {
   contact_name: string
   contact_email: string
   status: string
+  claimed_at: string | null
+  founder_name: string
+  founder_contact: string
+  found_at: string | null
   is_public: boolean
   created_at: string
   updated_at: string

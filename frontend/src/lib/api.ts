@@ -26,6 +26,7 @@ const PUBLIC_API_PATHS = [
   '/auth/login',
   '/auth/signup',
   '/auth/refresh',
+  '/auth/password-reset',
   '/landing/content',
   '/lost-found/items',
   '/voice',
@@ -35,7 +36,12 @@ const PUBLIC_API_PATHS = [
  * Endpoints that are public for safe (read) methods only — their write
  * methods still require an administrator token.
  */
-const PUBLIC_READ_ONLY_PATHS = ['/ebooks', '/floorplans', '/wayfinding']
+const PUBLIC_READ_ONLY_PATHS = [
+  '/ebooks',
+  '/floorplans',
+  '/wayfinding',
+  '/dashboard/public-stats',
+]
 
 function matchesPublicPrefix(url: string, prefix: string): boolean {
   if (!url.startsWith(prefix)) return false

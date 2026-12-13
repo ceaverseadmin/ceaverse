@@ -41,3 +41,33 @@ export function categoryLabel(category: string): string {
   }
   return labels[category] ?? titleCase(category)
 }
+
+export interface CategoryOption {
+  value: string
+  label: string
+}
+
+export const EBOOK_CATEGORY_PRESETS: CategoryOption[] = [
+  { value: 'subject', label: 'Subjects' },
+  { value: 'archive', label: 'Archives' },
+  { value: 'research', label: 'Research' },
+  { value: 'youtube', label: 'Youtube Resources' },
+  { value: 'textbook', label: 'Textbooks' },
+  { value: 'module', label: 'Modules' },
+  { value: 'reference', label: 'References' },
+  { value: 'syllabus', label: 'Syllabi' },
+]
+
+export function mergeCategoryOptions(
+  dynamicCategories: string[] = [],
+): CategoryOption[] {
+  const seen = new Set(EBOOK_CATEGORY_PRESETS.map((c) => c.value))
+  const extras: CategoryOption[] = []
+  for (const raw of dynamicCategories) {
+    const value = raw.trim()
+    if (!value || seen.has(value)) continue
+    seen.add(value)
+    extras.push({ value, label: categoryLabel(value) })
+  }
+  return [...EBOOK_CATEGORY_PRESETS, ...extras]
+}

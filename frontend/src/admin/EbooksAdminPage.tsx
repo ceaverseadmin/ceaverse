@@ -1,28 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Search } from 'lucide-react'
 import { AdminTablePageSkeleton } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
 import { Modal } from '../components/Modal'
-import { categoryLabel } from '../lib/format'
+import { categoryLabel, mergeCategoryOptions, type CategoryOption } from '../lib/format'
 import {
   createBook,
   deleteBook,
+  fetchBookCategoriesAdmin,
   fetchBooksAdmin,
   updateBook,
 } from '../lib/adminServices'
 import type { Book } from '../lib/types'
-
-const categoryColumns = [
-  { value: 'subject', label: 'Subjects' },
-  { value: 'archive', label: 'Archives' },
-  { value: 'research', label: 'Research' },
-  { value: 'youtube', label: 'Youtube Resources' },
-  { value: 'textbook', label: 'Textbooks' },
-  { value: 'module', label: 'Modules' },
-  { value: 'reference', label: 'References' },
-  { value: 'syllabus', label: 'Syllabi' },
-]
 
 const yearLevels = ['1st', '2nd', '3rd', '4th', '5th']
 const courses = ['BSCpE', 'BSCE', 'BSARCHI', 'BSECE']
@@ -64,18 +54,32 @@ export default function EbooksAdminPage() {
       }),
   })
 
+  const { data: dynamicCategories } = useQuery({
+    queryKey: ['admin-book-categories'],
+    queryFn: fetchBookCategoriesAdmin,
+  })
+  const categoryOptions = mergeCategoryOptions(dynamicCategories)
+
   const saveMutation = useMutation({
     mutationFn: ({ id, form }: { id?: string; form: FormData }) =>
       id ? updateBook(id, form) : createBook(form),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-books'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-book-categories'] })
+      queryClient.invalidateQueries({ queryKey: ['book-categories'] })
+      queryClient.invalidateQueries({ queryKey: ['library'] })
       setEditing(null)
     },
   })
 
   const removeMutation = useMutation({
     mutationFn: deleteBook,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-books'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-books'] })
+      queryClient.invalidateQueries({ queryKey: ['admin-book-categories'] })
+      queryClient.invalidateQueries({ queryKey: ['book-categories'] })
+      queryClient.invalidateQueries({ queryKey: ['library'] })
+    },
   })
 
   if (isLoading)
@@ -130,7 +134,7 @@ export default function EbooksAdminPage() {
           className={inputClass}
         >
           <option value="">All sections</option>
-          {categoryColumns.map((c) => (
+          {categoryOptions.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
             </option>
@@ -189,6 +193,7 @@ export default function EbooksAdminPage() {
           <BookForm
             key={editing === 'new' ? 'new' : editing.id}
             book={editing === 'new' ? null : editing}
+            categoryOptions={categoryOptions}
             onCancel={() => setEditing(null)}
             onSubmit={(form) =>
               saveMutation.mutate({
@@ -302,13 +307,134 @@ export default function EbooksAdminPage() {
   )
 }
 
+function CategoryComboBox({
+  value,
+  options,
+  onChange,
+}: {
+  value: string
+  options: CategoryOption[]
+  onChange: (value: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [filtering, setFiltering] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false)
+        setFiltering(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && open) {
+        event.stopPropagation()
+        setOpen(false)
+        setFiltering(false)
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown, true)
+    }
+  }, [open])
+
+  const query = value.trim().toLowerCase()
+  const visibleOptions =
+    filtering && query
+      ? options.filter(
+          (opt) =>
+            opt.label.toLowerCase().includes(query) ||
+            opt.value.toLowerCase().includes(query),
+        )
+      : options
+
+  return (
+    <div ref={containerRef} className="relative">
+      <input
+        type="text"
+        required
+        maxLength={80}
+        placeholder="Category (type or select)"
+        aria-label="Category"
+        value={value}
+        onFocus={() => {
+          setOpen(true)
+          setFiltering(false)
+        }}
+        onChange={(e) => {
+          onChange(e.target.value)
+          setOpen(true)
+          setFiltering(true)
+        }}
+        className={`${inputClass} w-full pr-9`}
+      />
+      <button
+        type="button"
+        aria-label="Toggle category dropdown"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((prev) => !prev)
+          setFiltering(false)
+        }}
+        className="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-600"
+      >
+        <ChevronDown className="h-4 w-4" aria-hidden />
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg"
+        >
+          {visibleOptions.map((opt) => (
+            <li key={opt.value}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(opt.value)
+                  setOpen(false)
+                  setFiltering(false)
+                }}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left transition hover:bg-brand-50 hover:text-brand-700 ${
+                  value === opt.value
+                    ? 'bg-brand-50 font-medium text-brand-700'
+                    : 'text-slate-700'
+                }`}
+              >
+                <span>{opt.label}</span>
+                {opt.label.toLowerCase() !== opt.value.toLowerCase() && (
+                  <span className="text-xs text-slate-400">{opt.value}</span>
+                )}
+              </button>
+            </li>
+          ))}
+          {visibleOptions.length === 0 && (
+            <li className="px-3 py-2 text-xs text-slate-500">
+              Custom category:{' '}
+              <span className="font-medium text-slate-700">{value}</span>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function BookForm({
   book,
+  categoryOptions,
   onSubmit,
   onCancel,
   error,
 }: {
   book: Book | null
+  categoryOptions: CategoryOption[]
   onSubmit: (form: FormData) => void
   onCancel: () => void
   error: boolean
@@ -328,7 +454,7 @@ function BookForm({
   const [cover, setCover] = useState<File | null>(null)
   const [file, setFile] = useState<File | null>(null)
 
-  const isYoutube = form.category === 'youtube'
+  const isYoutube = form.category.trim().toLowerCase() === 'youtube'
   const fileRequired = !book && !isYoutube && !form.url.trim()
 
   const update = (key: string, value: string | boolean) =>
@@ -367,17 +493,11 @@ function BookForm({
           onChange={(e) => update('author', e.target.value)}
           className={inputClass}
         />
-        <select
+        <CategoryComboBox
           value={form.category}
-          onChange={(e) => update('category', e.target.value)}
-          className={inputClass}
-        >
-          {categoryColumns.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
+          options={categoryOptions}
+          onChange={(nextCategory) => update('category', nextCategory)}
+        />
         <select
           value={form.year_level}
           onChange={(e) => update('year_level', e.target.value)}

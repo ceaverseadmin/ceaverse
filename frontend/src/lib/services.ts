@@ -40,6 +40,11 @@ export async function fetchBook(id: string): Promise<Book> {
   return unwrap(data)
 }
 
+export async function fetchBookCategories(): Promise<string[]> {
+  const { data } = await api.get<ApiEnvelope<string[]>>('/ebooks/categories/')
+  return unwrap(data)
+}
+
 // ---------------------------------------------------------------------------
 // Lost & Found
 // ---------------------------------------------------------------------------
@@ -69,6 +74,17 @@ export async function submitLostFound(payload: FormData): Promise<LostFoundItem>
 export async function claimLostFound(id: string): Promise<LostFoundItem> {
   const { data } = await api.patch<ApiEnvelope<LostFoundItem>>(
     `/lost-found/items/${id}/claim/`,
+  )
+  return unwrap(data)
+}
+
+export async function reportLostFoundItemFound(
+  id: string,
+  payload: { founder_name: string; founder_contact: string },
+): Promise<LostFoundItem> {
+  const { data } = await api.patch<ApiEnvelope<LostFoundItem>>(
+    `/lost-found/items/${id}/found/`,
+    payload,
   )
   return unwrap(data)
 }

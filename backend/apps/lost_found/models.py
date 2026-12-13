@@ -62,6 +62,9 @@ class LostFoundItem(models.Model):
         max_length=10, choices=Status.choices, default=Status.OPEN
     )
     claimed_at = models.DateTimeField(null=True, blank=True)
+    founder_name = models.CharField(max_length=120, blank=True)
+    founder_contact = models.CharField(max_length=200, blank=True)
+    found_at = models.DateTimeField(null=True, blank=True)
     is_public = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

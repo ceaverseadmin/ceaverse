@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     ClaimItemView,
+    FoundItemView,
     LostFoundItemViewSet,
     PublicItemListView,
 )
@@ -16,6 +17,11 @@ urlpatterns = [
         "items/<uuid:pk>/claim/",
         ClaimItemView.as_view(),
         name="lost-found-claim",
+    ),
+    path(
+        "items/<uuid:pk>/found/",
+        FoundItemView.as_view(),
+        name="lost-found-found",
     ),
 ]
 urlpatterns += router.urls

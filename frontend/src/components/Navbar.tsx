@@ -52,10 +52,10 @@ export default function Navbar() {
   }
 
   const navButtonClass = ({ isActive }: { isActive: boolean }) =>
-    `group relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition sm:h-10 sm:w-10 ${
+    `inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-xs font-medium transition md:gap-1.5 md:px-2.5 md:py-2 md:text-[13px] lg:gap-2 lg:px-3.5 lg:text-sm ${
       isActive
-        ? 'bg-white text-brand-950 shadow-sm ring-1 ring-white'
-        : 'bg-white/5 text-white/80 ring-1 ring-white/10 hover:bg-white/15 hover:text-white hover:ring-white/25'
+        ? 'bg-white/15 text-white md:ring-1 md:ring-white/15'
+        : 'text-white/75 hover:bg-white/10 hover:text-white'
     }`
 
   return (
@@ -80,7 +80,7 @@ export default function Navbar() {
         </div>
         <nav
           aria-label="Primary navigation"
-          className="nav-scrollbar flex items-center gap-1.5 overflow-x-auto py-1 md:overflow-visible"
+          className="nav-scrollbar flex items-center gap-1 overflow-x-auto py-1 md:gap-1"
         >
           {links.map((link) => {
             const Icon = link.icon
@@ -90,15 +90,11 @@ export default function Navbar() {
                 to={link.to}
                 end={link.to === '/'}
                 aria-label={link.label}
+                title={link.label}
                 className={navButtonClass}
               >
-                <Icon
-                  className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]"
-                  aria-hidden
-                />
-                <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">
-                  {link.label}
-                </span>
+                <Icon className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden />
+                <span className="hidden md:inline">{link.label}</span>
               </NavLink>
             )
           })}
@@ -106,16 +102,12 @@ export default function Navbar() {
             <button
               type="button"
               onClick={handleInstallClick}
-              className="group relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/5 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15 hover:text-white hover:ring-white/25 sm:h-10 sm:w-10"
+              title="Install"
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg p-1.5 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white md:gap-1.5 md:px-2.5 md:py-2 md:text-[13px] lg:gap-2 lg:px-3.5 lg:text-sm"
               aria-label="Install app"
             >
-              <Download
-                className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]"
-                aria-hidden
-              />
-              <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">
-                Install
-              </span>
+              <Download className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden />
+              <span className="hidden md:inline">Install</span>
             </button>
           )}
         </nav>

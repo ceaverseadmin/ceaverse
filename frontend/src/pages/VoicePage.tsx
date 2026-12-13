@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Megaphone } from 'lucide-react'
+import { Megaphone, Plus } from 'lucide-react'
 import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
+import { Modal } from '../components/Modal'
 import { VoicePageSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
 import { fetchVoiceWall, submitVoice } from '../lib/services'
@@ -24,8 +25,10 @@ const categoryColors: Record<string, string> = {
 
 export default function VoicePage() {
   const [category, setCategory] = useState('suggestion')
-  const [name, setName] = useState('')
-  const [content, setContent] = useState('')
+  const [composeOpen, setComposeOpen] = useState(false)
+  const [composeCategory, setComposeCategory] = useState('suggestion')
+  const [composeName, setComposeName] = useState('')
+  const [composeContent, setComposeContent] = useState('')
   const [posted, setPosted] = useState(false)
   const queryClient = useQueryClient()
 
@@ -39,15 +42,22 @@ export default function VoicePage() {
     mutationFn: submitVoice,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['voice'] })
+      setComposeOpen(false)
       setPosted(true)
-      setName('')
-      setContent('')
+      setComposeName('')
+      setComposeContent('')
+      mutation.reset()
     },
   })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    mutation.mutate({ category, content, name })
+    mutation.mutate({ category: composeCategory, content: composeContent, name: composeName })
+  }
+
+  const openCompose = () => {
+    mutation.reset()
+    setComposeOpen(true)
   }
 
   return (
@@ -56,71 +66,26 @@ export default function VoicePage() {
         eyebrow="Community"
         title="Student Voice"
         subtitle="Share your thoughts with the council. Messages appear after review."
+        actions={
+          <button
+            type="button"
+            onClick={openCompose}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            New
+          </button>
+        }
       />
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-7"
-      >
-        {posted && (
-          <p className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            <Megaphone className="h-4 w-4 shrink-0" aria-hidden />
-            Message received! It will appear on the wall after review.
-          </p>
-        )}
-        {mutation.isError && (
-          <div className="mb-4">
-            <ErrorState
-              message={
-                mutation.error instanceof Error
-                  ? mutation.error.message
-                  : 'Could not submit your message. Please try again.'
-              }
-            />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {categories.map((c) => (
-            <button
-              type="button"
-              key={c.value}
-              onClick={() => setCategory(c.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                category === c.value
-                  ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-        <textarea
-          required
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          rows={3}
-          placeholder="Write your message…"
-          className="mt-4 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-        />
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name (optional — stays anonymous if blank)"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:flex-1"
-          />
-          <button
-            type="submit"
-            disabled={!content.trim() || mutation.isPending}
-            className="rounded-xl bg-brand-600 px-5 py-2 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
-          >
-            {mutation.isPending ? 'Submitting…' : 'Share'}
-          </button>
-        </div>
-      </form>
+      {posted && (
+        <p className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <Megaphone className="h-4 w-4 shrink-0" aria-hidden />
+          Message received! It will appear on the wall after review.
+        </p>
+      )}
 
-      <div className="mt-10 flex flex-wrap gap-2">
+      <div className="mt-6 flex flex-wrap gap-2">
         {[{ value: '', label: 'All' }, ...categories].map((c) => (
           <button
             key={c.value}
@@ -174,6 +139,89 @@ export default function VoicePage() {
           </div>
         ))}
       </div>
+
+      {composeOpen && (
+        <Modal title="New message" onClose={() => setComposeOpen(false)} size="md">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mutation.isError && (
+              <ErrorState
+                message={
+                  mutation.error instanceof Error
+                    ? mutation.error.message
+                    : 'Could not submit your message. Please try again.'
+                }
+              />
+            )}
+            <div>
+              <p className="text-sm font-medium text-slate-700">Category</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {categories.map((c) => (
+                  <button
+                    type="button"
+                    key={c.value}
+                    onClick={() => setComposeCategory(c.value)}
+                    className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                      composeCategory === c.value
+                        ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="voice-content"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Message
+              </label>
+              <textarea
+                id="voice-content"
+                required
+                value={composeContent}
+                onChange={(e) => setComposeContent(e.target.value)}
+                rows={4}
+                placeholder="Write your message…"
+                className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="voice-name"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Name <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input
+                id="voice-name"
+                value={composeName}
+                onChange={(e) => setComposeName(e.target.value)}
+                placeholder="Stays anonymous if blank"
+                className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              />
+            </div>
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setComposeOpen(false)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!composeContent.trim() || mutation.isPending}
+                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+              >
+                {mutation.isPending ? 'Submitting…' : 'Share'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
