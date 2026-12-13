@@ -1,11 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import BookCard from '../components/BookCard'
-import { ErrorState, Spinner } from '../components/Feedback'
+import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
+import { EbooksPageSkeleton } from '../components/PublicSkeletons'
 import { fetchBooks } from '../lib/services'
 
 const categories = [
   { value: '', label: 'All' },
+  { value: 'subject', label: 'Subjects' },
+  { value: 'archive', label: 'Archives' },
+  { value: 'research', label: 'Research' },
+  { value: 'youtube', label: 'Youtube Resources' },
   { value: 'textbook', label: 'Textbooks' },
   { value: 'module', label: 'Modules' },
   { value: 'reference', label: 'References' },
@@ -45,6 +51,7 @@ export default function EbooksPage() {
         course: course || undefined,
         search: search || undefined,
       }),
+    staleTime: 10 * 60_000,
   })
 
   const setParam = (key: string, value: string) =>
@@ -57,74 +64,70 @@ export default function EbooksPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold text-slate-900">Library</h1>
-      <p className="mt-2 text-slate-600">
-        Free reference materials, modules, and syllabi for EA students.
-      </p>
+      <PageHeader
+        eyebrow="Digital Library"
+        title="Library"
+        subtitle="Free reference materials, modules, and syllabi for EA students."
+      />
 
-      <div className="mt-6 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                key={c.value}
-                onClick={() => setParam('category', c.value)}
-                className={`whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium ${
-                  category === c.value
-                    ? 'bg-brand-600 text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <select
+          value={category}
+          onChange={(e) => setParam('category', e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+        >
+          {categories.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={yearLevel}
+          onChange={(e) => setParam('year_level', e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+        >
+          {yearLevels.map((y) => (
+            <option key={y.value} value={y.value}>
+              {y.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={course}
+          onChange={(e) => setParam('course', e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+        >
+          {courses.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <div className="relative sm:ml-auto">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden
+          />
           <input
             type="search"
             value={search}
             onChange={(e) => setParam('search', e.target.value)}
             placeholder="Search materials…"
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-xl border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:w-64"
           />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {yearLevels.map((y) => (
-            <button
-              key={y.value}
-              onClick={() => setParam('year_level', y.value)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium ${
-                yearLevel === y.value
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {y.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {courses.map((c) => (
-            <button
-              key={c.value}
-              onClick={() => setParam('course', c.value)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium ${
-                course === c.value
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
         </div>
       </div>
 
-      {isLoading && <Spinner />}
+      {isLoading && <EbooksPageSkeleton />}
       {isError && <ErrorState message="Could not load the library catalog." />}
       {data && data.results.length === 0 && (
-        <p className="mt-10 text-center text-slate-500">No materials found.</p>
+        <div className="mt-8">
+          <EmptyState
+            title="No materials found"
+            description="Try adjusting your filters or search term."
+          />
+        </div>
       )}
       {data && data.results.length > 0 && (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

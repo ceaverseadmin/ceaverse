@@ -1,12 +1,14 @@
 import { Suspense } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
-import { Spinner } from './components/Feedback'
+import { RouteSkeleton } from './components/Skeleton'
 import PublicLayout from './components/PublicLayout'
 import RequireAdmin from './auth/RequireAdmin'
 import AdminLayout from './admin/AdminLayout'
 import LoginPage from './admin/LoginPage'
 import SignupPage from './admin/SignupPage'
+import ForgotPasswordPage from './admin/ForgotPasswordPage'
+import ResetPasswordPage from './admin/ResetPasswordPage'
 import DashboardPage from './admin/DashboardPage'
 import AdminManagementPage from './admin/AdminManagementPage'
 import PendingApprovalPage from './admin/PendingApprovalPage'
@@ -19,21 +21,18 @@ import {
   EbookDetailPage,
   EbooksAdminPage,
   EbooksPage,
-  FloorPlansAdminPage,
-  FloorPlansPage,
   LostFoundAdminPage,
   LostFoundPage,
   LostFoundSubmitPage,
-  LostFoundTrackPage,
+  NavigateAdminPage,
+  NavigatePage,
   UsersPage,
   VoiceAdminPage,
   VoicePage,
-  WayfindingAdminPage,
-  WayfindingPage,
 } from './lazyRoutes'
 
 function withSuspense(node: React.ReactNode) {
-  return <Suspense fallback={<Spinner />}>{node}</Suspense>
+  return <Suspense fallback={<RouteSkeleton />}>{node}</Suspense>
 }
 
 const publicRoutes: RouteObject = {
@@ -44,10 +43,16 @@ const publicRoutes: RouteObject = {
     { path: '/library/:id', element: withSuspense(<EbookDetailPage />) },
     { path: '/lost-found', element: withSuspense(<LostFoundPage />) },
     { path: '/lost-found/submit', element: withSuspense(<LostFoundSubmitPage />) },
-    { path: '/lost-found/track', element: withSuspense(<LostFoundTrackPage />) },
     { path: '/voice', element: withSuspense(<VoicePage />) },
-    { path: '/floor-plans', element: withSuspense(<FloorPlansPage />) },
-    { path: '/wayfinding', element: withSuspense(<WayfindingPage />) },
+    { path: '/navigate', element: withSuspense(<NavigatePage />) },
+    {
+      path: '/floor-plans',
+      element: <Navigate to="/navigate" replace />,
+    },
+    {
+      path: '/wayfinding',
+      element: <Navigate to="/navigate" replace />,
+    },
   ],
 }
 
@@ -57,6 +62,8 @@ const adminRoutes: RouteObject = {
     { index: true, element: <Navigate to="/admin/dashboard" replace /> },
     { path: 'login', element: <LoginPage /> },
     { path: 'signup', element: <SignupPage /> },
+    { path: 'forgot-password', element: <ForgotPasswordPage /> },
+    { path: 'reset-password', element: <ResetPasswordPage /> },
     { path: 'pending-approval', element: <PendingApprovalPage /> },
     {
       element: <RequireAdmin />,
@@ -69,8 +76,15 @@ const adminRoutes: RouteObject = {
             { path: 'lost-found', element: withSuspense(<LostFoundAdminPage />) },
             { path: 'voice', element: withSuspense(<VoiceAdminPage />) },
             { path: 'content', element: withSuspense(<ContentPage />) },
-            { path: 'floor-plans', element: withSuspense(<FloorPlansAdminPage />) },
-            { path: 'wayfinding', element: withSuspense(<WayfindingAdminPage />) },
+            { path: 'navigate', element: withSuspense(<NavigateAdminPage />) },
+            {
+              path: 'wayfinding',
+              element: <Navigate to="/admin/navigate" replace />,
+            },
+            {
+              path: 'floor-plans',
+              element: <Navigate to="/admin/navigate" replace />,
+            },
             { path: 'admin', element: <AdminManagementPage /> },
             { path: 'users', element: withSuspense(<UsersPage />) },
             { path: 'profile', element: <ProfilePage /> },

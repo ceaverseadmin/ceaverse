@@ -9,10 +9,8 @@ import type {
   LandingContent,
   LocationFilters,
   LostFoundItem,
-  LostFoundSubmission,
   Paginated,
   RoomLocation,
-  TrackResult,
   VoicePost,
   VoiceWallItem,
 } from './types'
@@ -50,6 +48,7 @@ export async function fetchLostFound(
   filters: {
     item_type?: string
     category?: string
+    status?: string
   } = {},
 ): Promise<LostFoundItem[]> {
   const { data } = await api.get<ApiEnvelope<LostFoundItem[]>>('/lost-found/items/', {
@@ -58,8 +57,8 @@ export async function fetchLostFound(
   return unwrap(data)
 }
 
-export async function submitLostFound(payload: FormData): Promise<LostFoundSubmission> {
-  const { data } = await api.post<ApiEnvelope<LostFoundSubmission>>(
+export async function submitLostFound(payload: FormData): Promise<LostFoundItem> {
+  const { data } = await api.post<ApiEnvelope<LostFoundItem>>(
     '/lost-found/items/',
     payload,
     { headers: { 'Content-Type': 'multipart/form-data' } },
@@ -67,9 +66,9 @@ export async function submitLostFound(payload: FormData): Promise<LostFoundSubmi
   return unwrap(data)
 }
 
-export async function trackLostFound(code: string): Promise<TrackResult> {
-  const { data } = await api.get<ApiEnvelope<TrackResult>>(
-    `/lost-found/track/${encodeURIComponent(code)}/`,
+export async function claimLostFound(id: string): Promise<LostFoundItem> {
+  const { data } = await api.patch<ApiEnvelope<LostFoundItem>>(
+    `/lost-found/items/${id}/claim/`,
   )
   return unwrap(data)
 }

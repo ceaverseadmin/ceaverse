@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ErrorState, Spinner } from '../components/Feedback'
+import { AdminTablePageSkeleton } from '../components/AdminSkeletons'
+import { ErrorState } from '../components/Feedback'
 import { categoryLabel, formatDate, titleCase } from '../lib/format'
 import {
   deleteLostFoundItem,
@@ -27,7 +28,7 @@ export default function LostFoundAdminPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-lost-found'] }),
   })
 
-  if (isLoading) return <Spinner />
+  if (isLoading) return <AdminTablePageSkeleton columns={5} rows={6} />
   if (isError || !data)
     return <ErrorState message="Could not load lost & found reports." />
 
@@ -44,7 +45,6 @@ export default function LostFoundAdminPage() {
                 Title
               </th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">Type</th>
-              <th className="px-4 py-3 text-left font-semibold text-slate-600">Code</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">Date</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">
                 Status
@@ -73,9 +73,6 @@ export default function LostFoundAdminPage() {
                   >
                     {titleCase(item.item_type)}
                   </span>
-                </td>
-                <td className="px-4 py-3 font-mono text-xs text-slate-500">
-                  {item.tracking_code}
                 </td>
                 <td className="px-4 py-3 text-slate-500">{formatDate(item.date)}</td>
                 <td className="px-4 py-3">

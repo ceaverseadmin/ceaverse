@@ -4,6 +4,7 @@ DRF FileField/ImageField serialise to absolute URLs (using the request
 context), so file-backed models expose ready-to-use URLs without extra fields.
 """
 from common.validators import validate_image, validate_pdf
+from django.core.validators import URLValidator
 from rest_framework import serializers
 
 from .models import (
@@ -17,12 +18,31 @@ from .models import (
 )
 
 
+class URLOrPathField(serializers.CharField):
+    """Field that accepts an absolute URL or a site-relative path.
+
+    Link fields point to internal pages (e.g. a hero CTA to ``/library``) as
+    well as external URLs, but Django's ``URLField`` requires a scheme.
+    """
+
+    url_validator = URLValidator()
+
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data)
+        value = (value or "").strip()
+        if value and not value.startswith("/"):
+            self.url_validator(value)
+        return value
+
+
 class HeroSerializer(serializers.ModelSerializer):
     background_image = serializers.ImageField(
         required=False,
         allow_null=True,
         validators=[validate_image],
     )
+    remove_image = serializers.BooleanField(write_only=True, required=False, default=False)
+    cta_url = URLOrPathField(required=False, allow_blank=True)
 
     class Meta:
         model = Hero
@@ -30,12 +50,20 @@ class HeroSerializer(serializers.ModelSerializer):
             "title",
             "subtitle",
             "background_image",
+            "remove_image",
             "cta_label",
             "cta_url",
             "is_active",
             "updated_at",
         ]
         read_only_fields = ["updated_at"]
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("remove_image", False) and "background_image" not in validated_data:
+            if instance.background_image:
+                instance.background_image.delete(save=False)
+            instance.background_image = None
+        return super().update(instance, validated_data)
 
 
 class AboutSectionSerializer(serializers.ModelSerializer):
@@ -44,11 +72,19 @@ class AboutSectionSerializer(serializers.ModelSerializer):
         allow_null=True,
         validators=[validate_image],
     )
+    remove_image = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
         model = AboutSection
-        fields = ["title", "content", "image", "updated_at"]
+        fields = ["title", "content", "image", "remove_image", "updated_at"]
         read_only_fields = ["updated_at"]
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("remove_image", False) and "image" not in validated_data:
+            if instance.image:
+                instance.image.delete(save=False)
+            instance.image = None
+        return super().update(instance, validated_data)
 
 
 class MissionSectionSerializer(serializers.ModelSerializer):
@@ -66,6 +102,8 @@ class VisionSectionSerializer(serializers.ModelSerializer):
 
 
 class ContactSectionSerializer(serializers.ModelSerializer):
+    map_link = URLOrPathField(required=False, allow_blank=True)
+
     class Meta:
         model = ContactSection
         fields = [

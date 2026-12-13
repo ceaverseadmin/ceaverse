@@ -21,8 +21,15 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
-if DEBUG:
-    ALLOWED_HOSTS.append("*")
+
+# Frontend URL for password reset redirects
+FRONTEND_URL = env("FRONTEND_URL", default="http://127.0.0.1:5173")
+
+# Email domain for email links (backend domain where API is hosted)
+EMAIL_DOMAIN = env("EMAIL_DOMAIN", default="127.0.0.1:8000")
+
+# Password reset token expiration (3 hours)
+PASSWORD_RESET_TIMEOUT = timedelta(hours=3)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -58,6 +65,8 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.http.ConditionalGetMiddleware",
+    "common.middleware.PublicApiCacheMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -70,7 +79,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "apps"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -110,10 +119,10 @@ TIME_ZONE = "Asia/Manila"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 # ``STORAGES`` replaces the deprecated STATICFILES_STORAGE /
@@ -145,6 +154,7 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         api_key=CLOUDINARY_API_KEY,
         api_secret=CLOUDINARY_API_SECRET,
     )
+    cloudinary_prefix = CLOUDINARY_FOLDER.strip("/")
     CLOUDINARY_STORAGE = {
         "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
         "API_KEY": CLOUDINARY_API_KEY,
@@ -153,6 +163,7 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         "MEDIA_TAG": "ea-csc-media",
         "STATIC_TAG": "ea-csc-static",
         "EXCLUDE_DELETE_ORPHANED_MEDIA_PATTERNS": (),
+        "PREFIX": f"{cloudinary_prefix}/" if cloudinary_prefix else MEDIA_URL,
     }
     STORAGES["default"]["BACKEND"] = "common.storage.MediaAutoCloudinaryStorage"
 
@@ -199,9 +210,22 @@ CORS_ALLOWED_ORIGINS = env.list(
     "CORS_ALLOWED_ORIGINS",
     default=["http://localhost:5173", "http://127.0.0.1:5173"],
 )
+CORS_ALLOWED_ORIGIN_REGEXES = env.list("CORS_ALLOWED_ORIGIN_REGEXES", default=[])
 CORS_ALLOW_CREDENTIALS = False
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# ---------------------------------------------------------------------------
+# Email Configuration (Brevo/SMTP)
+# ---------------------------------------------------------------------------
+# Default to console backend for development
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST", default="smtp-relay.brevo.com")
+EMAIL_PORT = env("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", default=True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@ceaverse.com")
 
 # ---------------------------------------------------------------------------
 # Logging
