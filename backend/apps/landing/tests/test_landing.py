@@ -4,8 +4,15 @@ import re
 
 import pytest
 from accounts.tests.factories import PASSWORD, AdminFactory, SuperAdminFactory, UserFactory
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from landing.models import AboutSection, DownloadableLink, Hero, ServiceCard
+from landing.models import (
+    AboutSection,
+    DownloadableLink,
+    Hero,
+    ServiceCard,
+    SubOrganization,
+)
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -17,6 +24,9 @@ VISION_URL = "/api/landing/sections/vision/"
 CONTACT_URL = "/api/landing/sections/contact/"
 SERVICE_CARDS_URL = "/api/landing/service-cards/"
 DOWNLOADABLE_LINKS_URL = "/api/landing/downloadable-links/"
+SUB_ORGS_URL = "/api/landing/sub-organizations/"
+ADMIN_SUB_ORGS_URL = "/api/landing/admin/sub-organizations/"
+FEEDBACK_URL = "/api/landing/feedback/"
 
 PNG_1PX = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
@@ -287,3 +297,119 @@ class TestDownloadableLinks:
         )
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert DownloadableLink.objects.count() == 0
+
+
+# ---------------------------------------------------------------------------
+# Sub-organizations and feedback
+# ---------------------------------------------------------------------------
+
+class TestSubOrganizations:
+    def test_public_list_returns_active_only(self, api_client, admin_user):
+        SubOrganization.objects.create(name="ICpEP", email="icep@example.com")
+        SubOrganization.objects.create(name="Hidden", is_active=False)
+        response = api_client.get(SUB_ORGS_URL)
+        assert response.status_code == status.HTTP_200_OK
+        data = env(response)["data"]
+        names = [org["name"] for org in data["results"]]
+        assert "ICpEP" in names
+        assert "Hidden" not in names
+        icep = next(org for org in data["results"] if org["name"] == "ICpEP")
+        assert icep["can_receive_feedback"] is True
+        assert "email" not in icep
+
+    def test_public_list_uses_logo_url_fallback(self, api_client):
+        SubOrganization.objects.create(
+            name="PIICE Unique", logo_url="/pice.jpg", is_active=True
+        )
+        response = api_client.get(SUB_ORGS_URL)
+        org = next(
+            o for o in env(response)["data"]["results"] if o["name"] == "PIICE Unique"
+        )
+        assert org["logo"] == "/pice.jpg"
+
+    def test_admin_can_create(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        response = api_client.post(
+            ADMIN_SUB_ORGS_URL,
+            {"name": "ICeP", "email": "icep@example.com", "order": 1},
+            format="json",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        assert SubOrganization.objects.filter(name="ICeP").exists()
+
+    def test_officer_cannot_create(self, api_client, officer):
+        headers = auth_headers(api_client, officer)
+        response = api_client.post(
+            ADMIN_SUB_ORGS_URL, {"name": "Nope"}, format="json", **headers
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_anonymous_cannot_list_admin(self, api_client):
+        response = api_client.get(ADMIN_SUB_ORGS_URL)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+class TestFeedback:
+    def test_sends_anonymous_email_to_org(self, api_client):
+        org = SubOrganization.objects.create(
+            name="ICpEP", email="icep@example.com"
+        )
+        response = api_client.post(
+            FEEDBACK_URL,
+            {"org": str(org.pk), "message": "Great work this semester!"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert len(mail.outbox) == 1
+        sent = mail.outbox[0]
+        assert sent.to == ["icep@example.com"]
+        assert "ICpEP" in sent.subject
+        assert "Great work this semester!" in sent.body
+        assert sent.reply_to == []
+
+    def test_rejects_unknown_org(self, api_client):
+        response = api_client.post(
+            FEEDBACK_URL,
+            {"org": 999999, "message": "Hello"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert mail.outbox == []
+
+    def test_rejects_org_without_email(self, api_client):
+        org = SubOrganization.objects.create(name="No Email")
+        response = api_client.post(
+            FEEDBACK_URL,
+            {"org": str(org.pk), "message": "Hello"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert mail.outbox == []
+
+    def test_requires_message(self, api_client):
+        org = SubOrganization.objects.create(name="ICpEP", email="icep@example.com")
+        response = api_client.post(
+            FEEDBACK_URL, {"org": str(org.pk)}, format="json"
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_ignores_sender_fields(self, api_client):
+        org = SubOrganization.objects.create(
+            name="ICpEP", email="icep@example.com"
+        )
+        response = api_client.post(
+            FEEDBACK_URL,
+            {
+                "org": str(org.pk),
+                "message": "Hi",
+                "email": "attacker@example.com",
+                "name": "Mallory",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert len(mail.outbox) == 1
+        assert mail.outbox[0].to == ["icep@example.com"]
+        assert "Mallory" not in mail.outbox[0].body
+        assert "attacker@example.com" not in mail.outbox[0].body

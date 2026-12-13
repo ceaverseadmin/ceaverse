@@ -1,6 +1,7 @@
 import { api, unwrap } from './api'
 import type { AuthUser } from './auth'
 import type {
+  AdminSubOrganization,
   ApiEnvelope,
   Book,
   Building,
@@ -201,6 +202,46 @@ export async function updateDownloadableLink(
 
 export async function deleteDownloadableLink(id: string): Promise<void> {
   await api.delete(`/landing/downloadable-links/${id}/`)
+}
+
+// ---------------------------------------------------------------------------
+// Sub-organizations (admin)
+// ---------------------------------------------------------------------------
+
+export async function fetchSubOrganizationsAdmin(): Promise<
+  Paginated<AdminSubOrganization>
+> {
+  const { data } = await api.get<
+    ApiEnvelope<Paginated<AdminSubOrganization>>
+  >('/landing/admin/sub-organizations/')
+  return unwrap(data)
+}
+
+export async function createSubOrganization(
+  payload: FormData,
+): Promise<AdminSubOrganization> {
+  const { data } = await api.post<ApiEnvelope<AdminSubOrganization>>(
+    '/landing/admin/sub-organizations/',
+    payload,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  )
+  return unwrap(data)
+}
+
+export async function updateSubOrganization(
+  id: number,
+  payload: FormData,
+): Promise<AdminSubOrganization> {
+  const { data } = await api.patch<ApiEnvelope<AdminSubOrganization>>(
+    `/landing/admin/sub-organizations/${id}/`,
+    payload,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  )
+  return unwrap(data)
+}
+
+export async function deleteSubOrganization(id: number): Promise<void> {
+  await api.delete(`/landing/admin/sub-organizations/${id}/`)
 }
 
 // ---------------------------------------------------------------------------

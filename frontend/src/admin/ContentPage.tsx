@@ -1,33 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import Icon from '../components/Icon'
 import {
   ContentFormSkeleton,
   DownloadableLinksSkeleton,
-  ServiceCardsSkeleton,
 } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
 import {
   createDownloadableLink,
-  createServiceCard,
+  createSubOrganization,
   deleteDownloadableLink,
-  deleteServiceCard,
+  deleteSubOrganization,
   fetchDownloadableLinks,
   fetchSection,
-  fetchServiceCards,
+  fetchSubOrganizationsAdmin,
   updateDownloadableLink,
   updateSection,
-  updateServiceCard,
-  type ServiceCardPayload,
+  updateSubOrganization,
 } from '../lib/adminServices'
-import { availableIcons } from '../lib/icons'
 import type {
   AboutSection,
-  ContactSection,
+  AdminSubOrganization,
   DownloadableLink,
-  Hero,
-  ServiceCard,
   SimpleSection,
 } from '../lib/types'
 
@@ -40,18 +34,10 @@ const primaryButtonClass =
 const secondaryButtonClass =
   'rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50'
 
-const tabs = [
-  'Hero',
-  'About',
-  'Mission',
-  'Vision',
-  'Contact',
-  'Service Cards',
-  'Downloadable Links',
-]
+const tabs = ['About', 'Mission', 'Vision', 'Downloadable Links', 'Sub-Organizations']
 
 export default function ContentPage() {
-  const [tab, setTab] = useState('Hero')
+  const [tab, setTab] = useState('About')
 
   return (
     <div className="p-4 sm:p-8">
@@ -75,13 +61,11 @@ export default function ContentPage() {
       </div>
 
       <div className="mt-6">
-        {tab === 'Hero' && <SectionForm path="hero" />}
         {tab === 'About' && <SectionForm path="about" />}
         {tab === 'Mission' && <SectionForm path="mission" simple />}
         {tab === 'Vision' && <SectionForm path="vision" simple />}
-        {tab === 'Contact' && <SectionForm path="contact" />}
-        {tab === 'Service Cards' && <ServiceCardsManager />}
         {tab === 'Downloadable Links' && <DownloadableLinksManager />}
+        {tab === 'Sub-Organizations' && <SubOrganizationsManager />}
       </div>
     </div>
   )
@@ -91,7 +75,7 @@ function SectionForm({ path, simple }: { path: string; simple?: boolean }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['section', path],
     queryFn: () =>
-      fetchSection<Hero | AboutSection | ContactSection | SimpleSection>(path),
+      fetchSection<AboutSection | SimpleSection>(path),
   })
 
   if (isLoading) return <ContentFormSkeleton />
@@ -101,10 +85,8 @@ function SectionForm({ path, simple }: { path: string; simple?: boolean }) {
   return <SectionFormBody key={path} path={path} simple={simple} data={data} />
 }
 
-const heroFields = ['title', 'subtitle', 'cta_label', 'cta_url']
 const aboutFields = ['title', 'content']
 const simpleFields = ['content']
-const contactFields = ['email', 'phone', 'address', 'map_link', 'working_hours']
 
 function SectionFormBody({
   path,
@@ -113,16 +95,10 @@ function SectionFormBody({
 }: {
   path: string
   simple?: boolean
-  data: Hero | AboutSection | ContactSection | SimpleSection
+  data: AboutSection | SimpleSection
 }) {
   const queryClient = useQueryClient()
-  const fields = simple
-    ? simpleFields
-    : path === 'hero'
-      ? heroFields
-      : path === 'about'
-        ? aboutFields
-        : contactFields
+  const fields = simple ? simpleFields : aboutFields
 
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(
@@ -132,12 +108,8 @@ function SectionFormBody({
       ]),
     ),
   )
-  const [isActive, setIsActive] = useState(
-    path === 'hero' ? Boolean((data as Hero).is_active) : true,
-  )
 
-  const imageField =
-    path === 'hero' ? 'background_image' : path === 'about' ? 'image' : null
+  const imageField = path === 'about' ? 'image' : null
   const existingImage = imageField
     ? (((data as unknown as Record<string, unknown>)[imageField] as
         string | null | undefined) ?? null)
@@ -175,7 +147,6 @@ function SectionFormBody({
     e.preventDefault()
     const fd = new FormData()
     Object.entries(values).forEach(([key, value]) => fd.append(key, value))
-    if (path === 'hero') fd.append('is_active', String(isActive))
     if (imageField) {
       if (image) fd.append(imageField, image)
       else if (removeImage) fd.append('remove_image', 'true')
@@ -206,28 +177,17 @@ function SectionFormBody({
               {key.replace(/_/g, ' ')}
             </label>
             <textarea
-              rows={key === 'content' || key === 'address' ? 4 : 2}
+              rows={key === 'content' ? 4 : 2}
               value={values[key]}
               onChange={(e) => update(key, e.target.value)}
               className={`${inputClass} mt-1 w-full`}
             />
           </div>
         ))}
-        {path === 'hero' && (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 accent-brand-600"
-            />
-            Show hero section
-          </label>
-        )}
         {imageField && (
           <div>
             <label className="block text-sm font-medium text-slate-700">
-              {imageField === 'background_image' ? 'Background image' : 'Image'}
+              Image
             </label>
             {preview && (
               <div className="relative mt-2 inline-block">
@@ -281,227 +241,6 @@ function SectionFormBody({
           className={primaryButtonClass}
         >
           Save changes
-        </button>
-      </div>
-    </form>
-  )
-}
-
-function ServiceCardsManager() {
-  const queryClient = useQueryClient()
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['service-cards'],
-    queryFn: fetchServiceCards,
-  })
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<ServiceCard | null>(null)
-
-  const openCreate = () => {
-    setEditing(null)
-    setFormOpen(true)
-  }
-
-  const openEdit = (card: ServiceCard) => {
-    setEditing(card)
-    setFormOpen(true)
-  }
-
-  const closeForm = () => {
-    setFormOpen(false)
-    setEditing(null)
-  }
-
-  const removeMutation = useMutation({
-    mutationFn: deleteServiceCard,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['service-cards'] }),
-  })
-
-  if (isLoading) return <ServiceCardsSkeleton />
-  if (isError || !data) return <ErrorState message="Could not load service cards." />
-
-  return (
-    <div>
-      <div className="flex justify-end">
-        <button
-          onClick={() => (formOpen ? closeForm() : openCreate())}
-          className={primaryButtonClass}
-        >
-          {formOpen ? 'Close' : 'Add card'}
-        </button>
-      </div>
-      {formOpen && (
-        <ServiceCardForm key={editing?.id ?? 'new'} card={editing} onDone={closeForm} />
-      )}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {data.results.map((card) => (
-          <div
-            key={card.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                <Icon name={card.icon} size={16} />
-              </span>
-              <div className="flex shrink-0 items-center gap-2">
-                {!card.is_active && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
-                    Hidden
-                  </span>
-                )}
-                <button
-                  onClick={() => openEdit(card)}
-                  className="text-xs font-medium text-brand-600 hover:text-brand-700"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => {
-                    if (window.confirm('Delete this card?'))
-                      removeMutation.mutate(card.id)
-                  }}
-                  className="text-xs font-medium text-red-600 hover:text-red-700"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-            <p className="mt-2 font-semibold text-slate-900">{card.title}</p>
-            <p className="mt-1 text-sm break-words text-slate-600">
-              {card.description}
-            </p>
-          </div>
-        ))}
-        {data.results.length === 0 && (
-          <p className="col-span-full rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
-            No service cards yet.
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function ServiceCardForm({
-  card,
-  onDone,
-}: {
-  card: ServiceCard | null
-  onDone: () => void
-}) {
-  const queryClient = useQueryClient()
-  const mutation = useMutation({
-    mutationFn: (payload: ServiceCardPayload) =>
-      card ? updateServiceCard(card.id, payload) : createServiceCard(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['service-cards'] })
-      onDone()
-    },
-  })
-  const [form, setForm] = useState({
-    icon: card?.icon ?? 'book',
-    title: card?.title ?? '',
-    description: card?.description ?? '',
-    order: card?.order?.toString() ?? '0',
-    is_active: card?.is_active ?? true,
-  })
-  const update = (key: string, value: string) =>
-    setForm((prev) => ({ ...prev, [key]: value }))
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        mutation.mutate({
-          icon: form.icon,
-          title: form.title,
-          description: form.description,
-          order: Number(form.order),
-          is_active: form.is_active,
-        })
-      }}
-      className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
-    >
-      <h3 className="font-semibold text-slate-900">
-        {card ? 'Edit service card' : 'Add service card'}
-      </h3>
-      {mutation.isError && (
-        <p className="mt-2 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
-          Could not save this card.
-        </p>
-      )}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Icon</label>
-          <select
-            required
-            value={form.icon}
-            onChange={(e) => update('icon', e.target.value)}
-            className={inputClass}
-          >
-            {availableIcons.map((icon) => (
-              <option key={icon.name} value={icon.name}>
-                {icon.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Title</label>
-          <input
-            required
-            placeholder="Title"
-            value={form.title}
-            onChange={(e) => update('title', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Description
-          </label>
-          <textarea
-            rows={3}
-            placeholder="Description"
-            value={form.description}
-            onChange={(e) => update('description', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Display order
-          </label>
-          <input
-            type="number"
-            placeholder="0"
-            value={form.order}
-            onChange={(e) => update('order', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-          <p className="mt-1 text-xs text-slate-500">Lower numbers appear first.</p>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700 sm:mt-6">
-          <input
-            type="checkbox"
-            checked={form.is_active}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, is_active: e.target.checked }))
-            }
-            className="h-4 w-4 accent-brand-600"
-          />
-          Visible on the site
-        </label>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <button
-          type="submit"
-          disabled={mutation.isPending}
-          className={primaryButtonClass}
-        >
-          {card ? 'Save changes' : 'Add card'}
-        </button>
-        <button type="button" onClick={onDone} className={secondaryButtonClass}>
-          Cancel
         </button>
       </div>
     </form>
@@ -759,6 +498,315 @@ function DownloadableLinkForm({
           className={primaryButtonClass}
         >
           {link ? 'Save changes' : 'Add link'}
+        </button>
+        <button type="button" onClick={onDone} className={secondaryButtonClass}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function SubOrganizationsManager() {
+  const queryClient = useQueryClient()
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['sub-organizations-admin'],
+    queryFn: fetchSubOrganizationsAdmin,
+  })
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<AdminSubOrganization | null>(null)
+
+  const openCreate = () => {
+    setEditing(null)
+    setFormOpen(true)
+  }
+
+  const openEdit = (org: AdminSubOrganization) => {
+    setEditing(org)
+    setFormOpen(true)
+  }
+
+  const closeForm = () => {
+    setFormOpen(false)
+    setEditing(null)
+  }
+
+  const removeMutation = useMutation({
+    mutationFn: deleteSubOrganization,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations-admin'] }),
+  })
+
+  if (isLoading) return <DownloadableLinksSkeleton />
+  if (isError || !data)
+    return <ErrorState message="Could not load sub-organizations." />
+
+  return (
+    <div>
+      <p className="mb-4 text-sm text-slate-500">
+        Organizations listed on the homepage. The <strong>Email</strong> field
+        is where anonymous visitor feedback is sent — leave it blank to hide
+        the feedback button.
+      </p>
+      <div className="flex justify-end">
+        <button
+          onClick={() => (formOpen ? closeForm() : openCreate())}
+          className={primaryButtonClass}
+        >
+          {formOpen ? 'Close' : 'Add organization'}
+        </button>
+      </div>
+      {formOpen && (
+        <SubOrganizationForm
+          key={editing?.id ?? 'new'}
+          org={editing}
+          onDone={closeForm}
+        />
+      )}
+      <div className="mt-4 space-y-3">
+        {data.results.map((org) => (
+          <div
+            key={org.id}
+            className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50">
+                {org.logo || org.logo_url ? (
+                  <img
+                    src={org.logo ?? org.logo_url}
+                    alt={org.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="text-lg font-bold text-slate-300">
+                    {org.name.charAt(0)}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-slate-900">{org.name}</p>
+                  {!org.is_active && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                      Hidden
+                    </span>
+                  )}
+                  {!org.email && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                      No feedback email
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-xs text-slate-400">
+                  {org.email || 'No email'}
+                  {org.url ? ` · ${org.url}` : ''}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <button
+                onClick={() => openEdit(org)}
+                className="rounded-md px-2 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50"
+              >
+                Edit
+              </button>
+              <button
+                onClick={() => {
+                  if (window.confirm('Delete this organization?'))
+                    removeMutation.mutate(org.id)
+                }}
+                className="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+        {data.results.length === 0 && (
+          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+            No sub-organizations yet.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function SubOrganizationForm({
+  org,
+  onDone,
+}: {
+  org: AdminSubOrganization | null
+  onDone: () => void
+}) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: (payload: FormData) =>
+      org
+        ? updateSubOrganization(org.id, payload)
+        : createSubOrganization(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations-admin'] })
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations'] })
+      onDone()
+    },
+  })
+  const [form, setForm] = useState({
+    name: org?.name ?? '',
+    logo_url: org?.logo_url ?? '',
+    email: org?.email ?? '',
+    url: org?.url ?? '',
+    order: org?.order?.toString() ?? '0',
+    is_active: org?.is_active ?? true,
+  })
+  const [file, setFile] = useState<File | null>(null)
+  const [removeLogo, setRemoveLogo] = useState(false)
+  const update = (key: string, value: string) =>
+    setForm((prev) => ({ ...prev, [key]: value }))
+
+  const existingLogo = org?.logo ?? org?.logo_url ?? null
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const fd = new FormData()
+        fd.append('name', form.name)
+        fd.append('logo_url', form.logo_url)
+        fd.append('email', form.email)
+        fd.append('url', form.url)
+        fd.append('order', form.order)
+        fd.append('is_active', String(form.is_active))
+        if (file) fd.append('logo', file)
+        else if (removeLogo) fd.append('remove_logo', 'true')
+        mutation.mutate(fd)
+      }}
+      className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+    >
+      <h3 className="font-semibold text-slate-900">
+        {org ? 'Edit organization' : 'Add organization'}
+      </h3>
+      {mutation.isError && (
+        <p className="mt-2 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
+          Could not save this organization.
+        </p>
+      )}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">
+            Name
+          </label>
+          <input
+            required
+            placeholder="e.g. ICpEP"
+            value={form.name}
+            onChange={(e) => update('name', e.target.value)}
+            className={`${inputClass} w-full`}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">
+            Feedback email
+          </label>
+          <input
+            type="email"
+            placeholder="org@example.com"
+            value={form.email}
+            onChange={(e) => update('email', e.target.value)}
+            className={`${inputClass} w-full`}
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            Receives anonymous visitor feedback. Blank = no feedback button.
+          </p>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">
+            Logo URL or path
+          </label>
+          <input
+            placeholder="/eacsc.png or https://..."
+            value={form.logo_url}
+            onChange={(e) => update('logo_url', e.target.value)}
+            className={`${inputClass} w-full`}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">
+            Website URL
+          </label>
+          <input
+            placeholder="https://example.com"
+            value={form.url}
+            onChange={(e) => update('url', e.target.value)}
+            className={`${inputClass} w-full`}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">
+            Display order
+          </label>
+          <input
+            type="number"
+            placeholder="0"
+            value={form.order}
+            onChange={(e) => update('order', e.target.value)}
+            className={`${inputClass} w-full`}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">
+            Logo image{org ? ' (optional)' : ''}
+          </label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null)
+              setRemoveLogo(false)
+            }}
+            className={`${inputClass} mt-1 w-full`}
+          />
+          {existingLogo && !file && !removeLogo && (
+            <div className="mt-2 flex items-center gap-3">
+              <img
+                src={existingLogo}
+                alt="Current logo"
+                className="h-10 w-10 rounded-full border border-slate-200 object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setRemoveLogo(true)}
+                className="text-xs font-medium text-red-600 hover:underline"
+              >
+                Remove logo
+              </button>
+            </div>
+          )}
+          {removeLogo && (
+            <p className="mt-1 text-xs text-brand-700">
+              Logo will be removed when you save.
+            </p>
+          )}
+        </div>
+        <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={form.is_active}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, is_active: e.target.checked }))
+            }
+            className="h-4 w-4 accent-brand-600"
+          />
+          Visible on the site
+        </label>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button
+          type="submit"
+          disabled={mutation.isPending}
+          className={primaryButtonClass}
+        >
+          {org ? 'Save changes' : 'Add organization'}
         </button>
         <button type="button" onClick={onDone} className={secondaryButtonClass}>
           Cancel

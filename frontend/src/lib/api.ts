@@ -28,6 +28,7 @@ const PUBLIC_API_PATHS = [
   '/auth/refresh',
   '/auth/password-reset',
   '/landing/content',
+  '/landing/feedback',
   '/lost-found/items',
   '/voice',
 ]
@@ -41,6 +42,7 @@ const PUBLIC_READ_ONLY_PATHS = [
   '/floorplans',
   '/wayfinding',
   '/dashboard/public-stats',
+  '/landing/sub-organizations',
 ]
 
 function matchesPublicPrefix(url: string, prefix: string): boolean {

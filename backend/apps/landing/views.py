@@ -3,11 +3,16 @@
 The public content endpoint is open to everyone; content administration is
 restricted to staff roles via the section and list viewsets.
 """
+import logging
+
 from accounts.permissions import IsAdminOrHigher
-from rest_framework import viewsets
-from rest_framework.generics import RetrieveUpdateAPIView
+from django.conf import settings
+from django.core.mail import send_mail
+from rest_framework import serializers, viewsets
+from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .models import (
@@ -17,6 +22,7 @@ from .models import (
     Hero,
     MissionSection,
     ServiceCard,
+    SubOrganization,
     VisionSection,
 )
 from .serializers import (
@@ -27,8 +33,12 @@ from .serializers import (
     LandingContentSerializer,
     MissionSectionSerializer,
     ServiceCardSerializer,
+    SubOrganizationAdminSerializer,
+    SubOrganizationPublicSerializer,
     VisionSectionSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class LandingContentView(APIView):
@@ -93,6 +103,81 @@ class VisionView(SingletonSectionView):
 class ContactView(SingletonSectionView):
     model_class = ContactSection
     serializer_class = ContactSectionSerializer
+
+
+class SubOrganizationListView(ListAPIView):
+    """Public list of active sub-organizations and partners."""
+
+    permission_classes = (AllowAny,)
+    serializer_class = SubOrganizationPublicSerializer
+    queryset = SubOrganization.objects.filter(is_active=True)
+
+
+class SubOrganizationAdminViewSet(viewsets.ModelViewSet):
+    queryset = SubOrganization.objects.all()
+    serializer_class = SubOrganizationAdminSerializer
+    permission_classes = (IsAdminOrHigher,)
+    http_method_names = ["get", "post", "patch", "delete"]
+    filterset_fields = ["is_active"]
+    ordering_fields = ["order", "name", "created_at"]
+    ordering = ["order", "created_at"]
+
+
+class OrganizationFeedbackSerializer(serializers.Serializer):
+    org = serializers.IntegerField()
+    message = serializers.CharField(max_length=2000)
+
+
+class FeedbackView(APIView):
+    """Send anonymous feedback to a sub-organization by email.
+
+    No sender identity is collected or stored; the message is delivered to
+    the organization's configured email address.
+    """
+
+    permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "submit"
+
+    def post(self, request):
+        serializer = OrganizationFeedbackSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        org = SubOrganization.objects.filter(
+            pk=serializer.validated_data["org"], is_active=True
+        ).first()
+        if org is None or not org.email:
+            return Response(
+                {
+                    "success": False,
+                    "message": "This organization can't receive feedback right now.",
+                    "data": None,
+                    "errors": None,
+                },
+                status=400,
+            )
+
+        try:
+            send_mail(
+                f"Anonymous feedback for {org.name} — CEAVERSE",
+                "A visitor submitted the following anonymous feedback "
+                f"for {org.name} via the CEAVERSE portal.\n\n"
+                f"{serializer.validated_data['message']}\n",
+                settings.DEFAULT_FROM_EMAIL,
+                [org.email],
+                fail_silently=False,
+            )
+        except Exception:
+            logger.exception("Failed to send feedback email to %s", org.email)
+
+        return Response(
+            {
+                "success": True,
+                "message": "Thank you! Your feedback was sent.",
+                "data": None,
+                "errors": None,
+            }
+        )
 
 
 class ServiceCardViewSet(viewsets.ModelViewSet):

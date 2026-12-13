@@ -14,6 +14,7 @@ from .models import (
     Hero,
     MissionSection,
     ServiceCard,
+    SubOrganization,
     VisionSection,
 )
 
@@ -154,6 +155,63 @@ class DownloadableLinkSerializer(serializers.ModelSerializer):
                 "Provide either a file or an external URL."
             )
         return attrs
+
+
+class SubOrganizationPublicSerializer(serializers.ModelSerializer):
+    """Public view — no recipient email exposed."""
+
+    logo = serializers.SerializerMethodField()
+    can_receive_feedback = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SubOrganization
+        fields = ["id", "name", "logo", "url", "can_receive_feedback"]
+
+    def get_logo(self, obj):
+        if obj.logo:
+            request = self.context.get("request")
+            return obj.logo.url if request is None else request.build_absolute_uri(obj.logo.url)
+        return obj.logo_url or None
+
+    def get_can_receive_feedback(self, obj):
+        return bool(obj.email)
+
+
+class SubOrganizationAdminSerializer(serializers.ModelSerializer):
+    logo = serializers.ImageField(
+        required=False,
+        allow_null=True,
+        validators=[validate_image],
+    )
+    remove_logo = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    class Meta:
+        model = SubOrganization
+        fields = [
+            "id",
+            "name",
+            "logo",
+            "remove_logo",
+            "logo_url",
+            "email",
+            "url",
+            "order",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def create(self, validated_data):
+        validated_data.pop("remove_logo", None)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("remove_logo", False) and "logo" not in validated_data:
+            if instance.logo:
+                instance.logo.delete(save=False)
+            instance.logo = None
+        return super().update(instance, validated_data)
 
 
 class LandingContentSerializer(serializers.Serializer):

@@ -87,6 +87,36 @@ class ContactSection(SingletonModel):
         return "Contact section"
 
 
+class SubOrganization(models.Model):
+    """A sub-organization or partner listed on the homepage.
+
+    ``logo`` is an uploaded image; ``logo_url`` accepts a site-relative path
+    or external URL for logos that already live in static assets.
+    ``email`` is the recipient of anonymous feedback submitted via the site.
+    """
+
+    name = models.CharField(max_length=120)
+    logo = models.ImageField(
+        upload_to=UploadToPath("landing/sub-orgs"),
+        blank=True,
+        null=True,
+        validators=[validate_image],
+    )
+    logo_url = models.CharField(max_length=500, blank=True)
+    email = models.EmailField(blank=True)
+    url = models.URLField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
+
+    def __str__(self):
+        return self.name
+
+
 class ServiceCard(models.Model):
     icon = models.CharField(max_length=64, blank=True)
     title = models.CharField(max_length=120)

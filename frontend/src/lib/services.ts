@@ -11,6 +11,7 @@ import type {
   LostFoundItem,
   Paginated,
   RoomLocation,
+  SubOrganization,
   VoicePost,
   VoiceWallItem,
 } from './types'
@@ -22,6 +23,20 @@ import type {
 export async function fetchLandingContent(): Promise<LandingContent> {
   const { data } = await api.get<ApiEnvelope<LandingContent>>('/landing/content/')
   return unwrap(data)
+}
+
+export async function fetchSubOrganizations(): Promise<Paginated<SubOrganization>> {
+  const { data } = await api.get<ApiEnvelope<Paginated<SubOrganization>>>(
+    '/landing/sub-organizations/',
+  )
+  return unwrap(data)
+}
+
+export async function submitOrgFeedback(payload: {
+  org: number
+  message: string
+}): Promise<void> {
+  await api.post('/landing/feedback/', payload)
 }
 
 // ---------------------------------------------------------------------------

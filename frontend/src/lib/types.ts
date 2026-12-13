@@ -66,6 +66,27 @@ export interface DownloadableLink {
   is_active: boolean
 }
 
+export interface SubOrganization {
+  id: number
+  name: string
+  logo: string | null
+  url: string
+  can_receive_feedback: boolean
+}
+
+export interface AdminSubOrganization {
+  id: number
+  name: string
+  logo: string | null
+  logo_url: string
+  email: string
+  url: string
+  order: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
 export interface LandingContent {
   hero: Hero
   about: AboutSection
