@@ -1,6 +1,16 @@
 import { NavLink } from 'react-router-dom'
 import { useState } from 'react'
-import { Download, Home, LibraryBig, Map, MessageSquareText, PackageSearch, Plus, Share, X } from 'lucide-react'
+import {
+  Download,
+  Home,
+  LibraryBig,
+  Map,
+  MessageSquareText,
+  PackageSearch,
+  Plus,
+  Share,
+  X,
+} from 'lucide-react'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 
 const links = [
@@ -41,24 +51,24 @@ export default function Navbar() {
     }
   }
 
-  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition lg:gap-2 lg:px-3.5 lg:text-sm ${
+  const navButtonClass = ({ isActive }: { isActive: boolean }) =>
+    `group relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition sm:h-10 sm:w-10 ${
       isActive
-        ? 'bg-white/10 text-white ring-1 ring-white/15'
-        : 'text-white/70 hover:bg-white/5 hover:text-white'
+        ? 'bg-white text-brand-950 shadow-sm ring-1 ring-white'
+        : 'bg-white/5 text-white/80 ring-1 ring-white/10 hover:bg-white/15 hover:text-white hover:ring-white/25'
     }`
 
   return (
     <header className="sticky top-0 z-40 border-b border-brand-900/60 bg-brand-950/90 shadow-lg shadow-brand-950/20 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-3 sm:px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-4">
         <div
-          className="flex cursor-pointer items-center gap-2.5 font-semibold text-white"
+          className="flex shrink-0 cursor-pointer items-center gap-2 font-semibold text-white sm:gap-2.5"
           onClick={() => (window.location.href = '/')}
         >
           <img
             src="/cea-logo.png"
             alt="CEAVERSE Logo"
-            className={`h-9 w-9 rounded-xl ring-1 ring-white/20 transition-all ${
+            className={`h-8 w-8 rounded-xl ring-1 ring-white/20 transition-all sm:h-9 sm:w-9 ${
               clickCount > 0 ? 'scale-110 ring-white' : ''
             }`}
             onClick={(e) => {
@@ -66,18 +76,29 @@ export default function Navbar() {
               handleLogoClick()
             }}
           />
-          <span className="text-base tracking-tight sm:text-lg">CEAVERSE</span>
+          <span className="text-sm tracking-tight sm:text-lg">CEAVERSE</span>
         </div>
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-1 md:flex"
+          className="nav-scrollbar flex items-center gap-1.5 overflow-x-auto py-1 md:overflow-visible"
         >
           {links.map((link) => {
             const Icon = link.icon
             return (
-              <NavLink key={link.to} to={link.to} className={navLinkClass}>
-                <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                {link.label}
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.to === '/'}
+                aria-label={link.label}
+                className={navButtonClass}
+              >
+                <Icon
+                  className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]"
+                  aria-hidden
+                />
+                <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">
+                  {link.label}
+                </span>
               </NavLink>
             )
           })}
@@ -85,50 +106,20 @@ export default function Navbar() {
             <button
               type="button"
               onClick={handleInstallClick}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-white/70 transition hover:bg-white/5 hover:text-white lg:gap-2 lg:px-3.5 lg:text-sm"
+              className="group relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white/5 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15 hover:text-white hover:ring-white/25 sm:h-10 sm:w-10"
               aria-label="Install app"
             >
-              <Download className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="hidden lg:inline">Install</span>
+              <Download
+                className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]"
+                aria-hidden
+              />
+              <span className="pointer-events-none absolute top-full left-1/2 z-50 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">
+                Install
+              </span>
             </button>
           )}
         </nav>
       </div>
-      <nav
-        aria-label="Mobile navigation"
-        className="nav-scrollbar flex items-center gap-1 overflow-x-auto border-t border-white/5 px-3 py-2 md:hidden"
-      >
-        {links.map((link) => {
-          const Icon = link.icon
-          return (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              className={({ isActive }) =>
-                `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium transition ${
-                  isActive
-                    ? 'bg-white/10 text-white ring-1 ring-white/15'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              {link.label}
-            </NavLink>
-          )
-        })}
-        {(isInstallable || isIOS) && !isInstalled && (
-          <button
-            type="button"
-            onClick={handleInstallClick}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium text-white/70 transition hover:bg-white/5 hover:text-white"
-            aria-label="Install app"
-          >
-            <Download className="h-4 w-4 shrink-0" aria-hidden />
-            <span>Install</span>
-          </button>
-        )}
-      </nav>
 
       {showiOSModal && (
         <div
@@ -142,9 +133,7 @@ export default function Navbar() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-6">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Install CEAVERSE
-              </h2>
+              <h2 className="text-lg font-semibold text-slate-900">Install CEAVERSE</h2>
               <button
                 type="button"
                 onClick={() => setShowiOSModal(false)}

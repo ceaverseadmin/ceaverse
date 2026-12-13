@@ -14,9 +14,12 @@ def test_pdf_maps_to_raw():
     assert storage._get_resource_type("floorplans/floor1.PDF") == "raw"
 
 
+def test_extensionless_cloudinary_public_id_maps_to_image():
+    assert storage._get_resource_type("ea-csc-web-portal/lost_found/abc123") == "image"
+
+
 def test_unknown_extension_maps_to_raw():
     assert storage._get_resource_type("files/archive.zip") == "raw"
-    assert storage._get_resource_type("files/noextension") == "raw"
 
 
 def test_new_uploads_use_configured_folder(monkeypatch):
