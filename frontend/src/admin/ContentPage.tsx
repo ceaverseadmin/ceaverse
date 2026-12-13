@@ -688,7 +688,9 @@ function SubOrganizationForm({
       </h3>
       {mutation.isError && (
         <p className="mt-2 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
-          Could not save this organization.
+          {mutation.error instanceof Error && mutation.error.message
+            ? mutation.error.message
+            : 'Could not save this organization.'}
         </p>
       )}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -740,6 +742,9 @@ function SubOrganizationForm({
             onChange={(e) => update('url', e.target.value)}
             className={`${inputClass} w-full`}
           />
+          <p className="mt-1 text-xs text-slate-500">
+            Must be a full URL including https://
+          </p>
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">
