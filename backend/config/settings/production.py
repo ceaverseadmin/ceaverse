@@ -54,6 +54,15 @@ EMAIL_DOMAIN = os.environ.get("EMAIL_DOMAIN", render_hostname)
 if os.environ.get("BREVO_API_KEY") and "EMAIL_BACKEND" not in os.environ:
     EMAIL_BACKEND = "common.backends.BrevoEmailBackend"
 
+# Startup diagnostic: surfaces the resolved email backend in deploy logs
+# (Render free tier has no shell access).
+print(
+    f"[settings] EMAIL_BACKEND={EMAIL_BACKEND} "
+    f"BREVO_API_KEY_SET={bool(BREVO_API_KEY)} "
+    f"EMAIL_BACKEND_ENV={'EMAIL_BACKEND' in os.environ}",
+    flush=True,
+)
+
 # django-csp 4.x reads CONTENT_SECURITY_POLICY; the legacy CSP_* settings are
 # no longer supported. Exclude the Django admin because it uses inline scripts.
 CONTENT_SECURITY_POLICY = {
