@@ -71,6 +71,7 @@ export interface SubOrganization {
   name: string
   logo: string | null
   url: string
+  facebook_url: string
   can_receive_feedback: boolean
 }
 
@@ -81,6 +82,7 @@ export interface AdminSubOrganization {
   logo_url: string
   email: string
   url: string
+  facebook_url: string
   order: number
   is_active: boolean
   created_at: string

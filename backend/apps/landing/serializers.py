@@ -165,7 +165,7 @@ class SubOrganizationPublicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SubOrganization
-        fields = ["id", "name", "logo", "url", "can_receive_feedback"]
+        fields = ["id", "name", "logo", "url", "facebook_url", "can_receive_feedback"]
 
     def get_logo(self, obj):
         if obj.logo:
@@ -195,6 +195,7 @@ class SubOrganizationAdminSerializer(serializers.ModelSerializer):
             "logo_url",
             "email",
             "url",
+            "facebook_url",
             "order",
             "is_active",
             "created_at",

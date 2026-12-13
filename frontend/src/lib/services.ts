@@ -35,6 +35,7 @@ export async function fetchSubOrganizations(): Promise<Paginated<SubOrganization
 export async function submitOrgFeedback(payload: {
   org: number
   message: string
+  name?: string
 }): Promise<void> {
   await api.post('/landing/feedback/', payload)
 }

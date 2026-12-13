@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { GripVertical, X } from 'lucide-react'
 import {
   ContentFormSkeleton,
   DownloadableLinksSkeleton,
 } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
+import { Modal } from '../components/Modal'
 import {
   createDownloadableLink,
   createSubOrganization,
@@ -34,7 +35,13 @@ const primaryButtonClass =
 const secondaryButtonClass =
   'rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50'
 
-const tabs = ['About', 'Mission', 'Vision', 'Downloadable Links', 'Sub-Organizations']
+const tabs = [
+  'About',
+  'Mission',
+  'Vision',
+  'Downloadable Links',
+  'Partner/Sub-Orgs',
+]
 
 export default function ContentPage() {
   const [tab, setTab] = useState('About')
@@ -65,7 +72,7 @@ export default function ContentPage() {
         {tab === 'Mission' && <SectionForm path="mission" simple />}
         {tab === 'Vision' && <SectionForm path="vision" simple />}
         {tab === 'Downloadable Links' && <DownloadableLinksManager />}
-        {tab === 'Sub-Organizations' && <SubOrganizationsManager />}
+        {tab === 'Partner/Sub-Orgs' && <SubOrganizationsManager />}
       </div>
     </div>
   )
@@ -506,36 +513,68 @@ function DownloadableLinkForm({
     </form>
   )
 }
-
 function SubOrganizationsManager() {
   const queryClient = useQueryClient()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['sub-organizations-admin'],
     queryFn: fetchSubOrganizationsAdmin,
   })
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<AdminSubOrganization | null>(null)
+  const [editing, setEditing] = useState<AdminSubOrganization | 'new' | null>(
+    null,
+  )
+  const [orderedOrgs, setOrderedOrgs] = useState<AdminSubOrganization[] | null>(
+    null,
+  )
+  const [dragId, setDragId] = useState<number | null>(null)
+  const [dragOverId, setDragOverId] = useState<number | null>(null)
+  const [orderError, setOrderError] = useState<string | null>(null)
 
-  const openCreate = () => {
-    setEditing(null)
-    setFormOpen(true)
-  }
-
-  const openEdit = (org: AdminSubOrganization) => {
-    setEditing(org)
-    setFormOpen(true)
-  }
-
-  const closeForm = () => {
-    setFormOpen(false)
-    setEditing(null)
-  }
+  const orgs = orderedOrgs ?? data?.results ?? []
 
   const removeMutation = useMutation({
     mutationFn: deleteSubOrganization,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['sub-organizations-admin'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations-admin'] })
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations'] })
+    },
   })
+
+  const saveOrder = async (reordered: AdminSubOrganization[]) => {
+    setOrderError(null)
+    try {
+      await Promise.all(
+        reordered.map((org, index) => {
+          if (org.order === index) return Promise.resolve()
+          const fd = new FormData()
+          fd.append('order', String(index))
+          return updateSubOrganization(org.id, fd)
+        }),
+      )
+      setOrderedOrgs(null)
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations-admin'] })
+      queryClient.invalidateQueries({ queryKey: ['sub-organizations'] })
+    } catch {
+      setOrderedOrgs(null)
+      setOrderError('Could not save the new order. Please try again.')
+    }
+  }
+
+  const handleDrop = (targetId: number) => {
+    setDragOverId(null)
+    if (dragId === null || dragId === targetId) {
+      setDragId(null)
+      return
+    }
+    const from = orgs.findIndex((org) => org.id === dragId)
+    const to = orgs.findIndex((org) => org.id === targetId)
+    setDragId(null)
+    if (from === -1 || to === -1) return
+    const next = [...orgs]
+    const [moved] = next.splice(from, 1)
+    next.splice(to, 0, moved)
+    setOrderedOrgs(next)
+    void saveOrder(next)
+  }
 
   if (isLoading) return <DownloadableLinksSkeleton />
   if (isError || !data)
@@ -544,68 +583,94 @@ function SubOrganizationsManager() {
   return (
     <div>
       <p className="mb-4 text-sm text-slate-500">
-        Organizations listed on the homepage. The <strong>Email</strong> field
-        is where anonymous visitor feedback is sent — leave it blank to hide
-        the feedback button.
+        Organizations listed on the homepage marquee. The <strong>Email
+        </strong> field is where anonymous visitor feedback is sent — leave it
+        blank to hide the organization from the feedback picker. Drag the
+        handle to reorder.
       </p>
+      {orderError && (
+        <p className="mb-3 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
+          {orderError}
+        </p>
+      )}
       <div className="flex justify-end">
-        <button
-          onClick={() => (formOpen ? closeForm() : openCreate())}
-          className={primaryButtonClass}
-        >
-          {formOpen ? 'Close' : 'Add organization'}
+        <button onClick={() => setEditing('new')} className={primaryButtonClass}>
+          Add organization
         </button>
       </div>
-      {formOpen && (
-        <SubOrganizationForm
-          key={editing?.id ?? 'new'}
-          org={editing}
-          onDone={closeForm}
-        />
-      )}
-      <div className="mt-4 space-y-3">
-        {data.results.map((org) => (
+      <div className="mt-4 space-y-2">
+        {orgs.map((org) => (
           <div
             key={org.id}
-            className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOverId(org.id)
+            }}
+            onDragLeave={() =>
+              setDragOverId((current) =>
+                current === org.id ? null : current,
+              )
+            }
+            onDrop={(e) => {
+              e.preventDefault()
+              handleDrop(org.id)
+            }}
+            className={`flex items-center gap-3 rounded-xl border bg-white p-3 shadow-sm transition ${
+              dragOverId === org.id && dragId !== org.id
+                ? 'border-brand-400 ring-2 ring-brand-100'
+                : 'border-slate-200'
+            } ${dragId === org.id ? 'opacity-50' : ''}`}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50">
-                {org.logo || org.logo_url ? (
-                  <img
-                    src={org.logo ?? org.logo_url}
-                    alt={org.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="text-lg font-bold text-slate-300">
-                    {org.name.charAt(0)}
+            <span
+              draggable
+              onDragStart={(e) => {
+                setDragId(org.id)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragEnd={() => {
+                setDragId(null)
+                setDragOverId(null)
+              }}
+              aria-label={`Drag to reorder ${org.name}`}
+              className="cursor-grab text-slate-300 hover:text-slate-500 active:cursor-grabbing"
+            >
+              <GripVertical className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50">
+              {org.logo || org.logo_url ? (
+                <img
+                  src={org.logo ?? org.logo_url}
+                  alt={org.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-base font-bold text-slate-300">
+                  {org.name.charAt(0)}
+                </span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold text-slate-900">{org.name}</p>
+                {!org.is_active && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                    Hidden
+                  </span>
+                )}
+                {!org.email && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                    No feedback email
                   </span>
                 )}
               </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold text-slate-900">{org.name}</p>
-                  {!org.is_active && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
-                      Hidden
-                    </span>
-                  )}
-                  {!org.email && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                      No feedback email
-                    </span>
-                  )}
-                </div>
-                <p className="truncate text-xs text-slate-400">
-                  {org.email || 'No email'}
-                  {org.url ? ` · ${org.url}` : ''}
-                </p>
-              </div>
+              <p className="truncate text-xs text-slate-400">
+                {org.email || 'No email'}
+                {org.facebook_url ? ' · Has Facebook page' : ''}
+              </p>
             </div>
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2">
               <button
-                onClick={() => openEdit(org)}
+                onClick={() => setEditing(org)}
                 className="rounded-md px-2 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50"
               >
                 Edit
@@ -622,12 +687,20 @@ function SubOrganizationsManager() {
             </div>
           </div>
         ))}
-        {data.results.length === 0 && (
+        {orgs.length === 0 && (
           <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
             No sub-organizations yet.
           </p>
         )}
       </div>
+
+      {editing !== null && (
+        <SubOrganizationForm
+          key={editing === 'new' ? 'new' : editing.id}
+          org={editing === 'new' ? null : editing}
+          onDone={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
@@ -656,7 +729,7 @@ function SubOrganizationForm({
     logo_url: org?.logo_url ?? '',
     email: org?.email ?? '',
     url: org?.url ?? '',
-    order: org?.order?.toString() ?? '0',
+    facebook_url: org?.facebook_url ?? '',
     is_active: org?.is_active ?? true,
   })
   const [file, setFile] = useState<File | null>(null)
@@ -667,156 +740,164 @@ function SubOrganizationForm({
   const existingLogo = org?.logo ?? org?.logo_url ?? null
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        const fd = new FormData()
-        fd.append('name', form.name)
-        fd.append('logo_url', form.logo_url)
-        fd.append('email', form.email)
-        fd.append('url', form.url)
-        fd.append('order', form.order)
-        fd.append('is_active', String(form.is_active))
-        if (file) fd.append('logo', file)
-        else if (removeLogo) fd.append('remove_logo', 'true')
-        mutation.mutate(fd)
-      }}
-      className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+    <Modal
+      title={org ? 'Edit organization' : 'Add organization'}
+      onClose={onDone}
+      size="lg"
     >
-      <h3 className="font-semibold text-slate-900">
-        {org ? 'Edit organization' : 'Add organization'}
-      </h3>
-      {mutation.isError && (
-        <p className="mt-2 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
-          {mutation.error instanceof Error && mutation.error.message
-            ? mutation.error.message
-            : 'Could not save this organization.'}
-        </p>
-      )}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Name
-          </label>
-          <input
-            required
-            placeholder="e.g. ICpEP"
-            value={form.name}
-            onChange={(e) => update('name', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Feedback email
-          </label>
-          <input
-            type="email"
-            placeholder="org@example.com"
-            value={form.email}
-            onChange={(e) => update('email', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-          <p className="mt-1 text-xs text-slate-500">
-            Receives anonymous visitor feedback. Blank = no feedback button.
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const fd = new FormData()
+          fd.append('name', form.name)
+          fd.append('logo_url', form.logo_url)
+          fd.append('email', form.email)
+          fd.append('url', form.url)
+          fd.append('facebook_url', form.facebook_url)
+          fd.append('is_active', String(form.is_active))
+          if (file) fd.append('logo', file)
+          else if (removeLogo) fd.append('remove_logo', 'true')
+          mutation.mutate(fd)
+        }}
+      >
+        {mutation.isError && (
+          <p className="mb-3 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
+            {mutation.error instanceof Error && mutation.error.message
+              ? mutation.error.message
+              : 'Could not save this organization.'}
           </p>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Logo URL or path
-          </label>
-          <input
-            placeholder="/eacsc.png or https://..."
-            value={form.logo_url}
-            onChange={(e) => update('logo_url', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Website URL
-          </label>
-          <input
-            placeholder="https://example.com"
-            value={form.url}
-            onChange={(e) => update('url', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-          <p className="mt-1 text-xs text-slate-500">
-            Must be a full URL including https://
-          </p>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Display order
-          </label>
-          <input
-            type="number"
-            placeholder="0"
-            value={form.order}
-            onChange={(e) => update('order', e.target.value)}
-            className={`${inputClass} w-full`}
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Logo image{org ? ' (optional)' : ''}
-          </label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null)
-              setRemoveLogo(false)
-            }}
-            className={`${inputClass} mt-1 w-full`}
-          />
-          {existingLogo && !file && !removeLogo && (
-            <div className="mt-2 flex items-center gap-3">
-              <img
-                src={existingLogo}
-                alt="Current logo"
-                className="h-10 w-10 rounded-full border border-slate-200 object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => setRemoveLogo(true)}
-                className="text-xs font-medium text-red-600 hover:underline"
-              >
-                Remove logo
-              </button>
-            </div>
-          )}
-          {removeLogo && (
-            <p className="mt-1 text-xs text-brand-700">
-              Logo will be removed when you save.
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Name
+            </label>
+            <input
+              required
+              placeholder="e.g. ICpEP"
+              value={form.name}
+              onChange={(e) => update('name', e.target.value)}
+              className={`${inputClass} w-full`}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Feedback email
+            </label>
+            <input
+              type="email"
+              placeholder="org@example.com"
+              value={form.email}
+              onChange={(e) => update('email', e.target.value)}
+              className={`${inputClass} w-full`}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Receives anonymous visitor feedback. Blank = no feedback option.
             </p>
-          )}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Logo URL or path
+            </label>
+            <input
+              placeholder="/eacsc.png or https://..."
+              value={form.logo_url}
+              onChange={(e) => update('logo_url', e.target.value)}
+              className={`${inputClass} w-full`}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Website URL
+            </label>
+            <input
+              placeholder="https://example.com"
+              value={form.url}
+              onChange={(e) => update('url', e.target.value)}
+              className={`${inputClass} w-full`}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Must be a full URL including https://
+            </p>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Facebook page URL
+            </label>
+            <input
+              placeholder="https://facebook.com/..."
+              value={form.facebook_url}
+              onChange={(e) => update('facebook_url', e.target.value)}
+              className={`${inputClass} w-full`}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Clicking the logo on the homepage opens this page.
+            </p>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Logo image{org ? ' (optional)' : ''}
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null)
+                setRemoveLogo(false)
+              }}
+              className={`${inputClass} mt-1 w-full`}
+            />
+            {existingLogo && !file && !removeLogo && (
+              <div className="mt-2 flex items-center gap-3">
+                <img
+                  src={existingLogo}
+                  alt="Current logo"
+                  className="h-10 w-10 rounded-full border border-slate-200 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setRemoveLogo(true)}
+                  className="text-xs font-medium text-red-600 hover:underline"
+                >
+                  Remove logo
+                </button>
+              </div>
+            )}
+            {removeLogo && (
+              <p className="mt-1 text-xs text-brand-700">
+                Logo will be removed when you save.
+              </p>
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={form.is_active}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, is_active: e.target.checked }))
+              }
+              className="h-4 w-4 accent-brand-600"
+            />
+            Visible on the site
+          </label>
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={form.is_active}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, is_active: e.target.checked }))
-            }
-            className="h-4 w-4 accent-brand-600"
-          />
-          Visible on the site
-        </label>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <button
-          type="submit"
-          disabled={mutation.isPending}
-          className={primaryButtonClass}
-        >
-          {org ? 'Save changes' : 'Add organization'}
-        </button>
-        <button type="button" onClick={onDone} className={secondaryButtonClass}>
-          Cancel
-        </button>
-      </div>
-    </form>
+        <div className="mt-5 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onDone}
+            className={secondaryButtonClass}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className={primaryButtonClass}
+          >
+            {org ? 'Save changes' : 'Add organization'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }

@@ -351,29 +351,17 @@ export default function HomePage() {
             <div aria-hidden className="absolute inset-0 bg-brand-900/95" />
             <div className="relative">
               <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-                Get involved
+                Give feedback to our sub-organizations and partners
               </h2>
               <p className="mt-2 max-w-xl text-brand-100">
-                Report a lost item, find a room, or share your voice with the council.
+                Share your thoughts, suggestions, or concerns — sent anonymously.
               </p>
             </div>
             <div className="relative mt-6 flex flex-wrap gap-3 md:mt-0">
-              <Link
-                to="/lost-found"
-                className="rounded-xl bg-white px-6 py-3 font-semibold text-brand-900 transition hover:bg-brand-50"
-              >
-                Lost &amp; Found
-              </Link>
-              <Link
-                to="/voice"
-                className="rounded-xl border border-white/30 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
-              >
-                Student Voice
-              </Link>
               <button
                 type="button"
                 onClick={() => setFeedbackOpen(true)}
-                className="rounded-xl border border-white/30 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
+                className="rounded-xl bg-white px-6 py-3 font-semibold text-brand-900 transition hover:bg-brand-50"
               >
                 Send feedback
               </button>

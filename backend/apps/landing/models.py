@@ -105,6 +105,7 @@ class SubOrganization(models.Model):
     logo_url = models.CharField(max_length=500, blank=True)
     email = models.EmailField(blank=True)
     url = models.URLField(blank=True)
+    facebook_url = models.URLField(blank=True)
     order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

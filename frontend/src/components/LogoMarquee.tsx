@@ -1,39 +1,67 @@
-const logos = [
-  { src: '/cea-logo.png', name: 'College of Engineering and Architecture' },
-  { src: '/eacsc.png', name: 'Engineering and Architecture Student Council' },
-  { src: '/icpep.png', name: 'Institute of Computer Engineers of the Philippines' },
-  {
-    src: '/iecep.jpg',
-    name: 'Institute of Electronics Engineers of the Philippines',
-  },
-  { src: '/pice.jpg', name: 'Philippine Institute of Civil Engineers' },
-  { src: '/uapsa.jpg', name: 'United Architects of the Philippines Student Auxiliary' },
-  {
-    src: '/fyesa.jpg',
-    name: 'Fourth Year Engineering and Architecture Student Association',
-  },
-  { src: '/cornerstone.jpg', name: 'The Cornerstone' },
-]
+import { useQuery } from '@tanstack/react-query'
+import { fetchSubOrganizations } from '../lib/services'
 
 export function LogoMarquee() {
+  const { data, isLoading } = useQuery({
+    queryKey: ['sub-organizations'],
+    queryFn: fetchSubOrganizations,
+    staleTime: 300_000,
+  })
+
+  const orgs = data?.results ?? []
+
+  if (isLoading) {
+    return (
+      <div className="mt-10 flex justify-center">
+        <div className="h-24 w-24 animate-pulse rounded-full bg-slate-100" />
+      </div>
+    )
+  }
+
+  if (orgs.length === 0) return null
+
   return (
     <div className="relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
       <ul className="flex w-max animate-marquee items-center hover:[animation-play-state:paused] motion-reduce:animate-none">
-        {[...logos, ...logos].map((logo, index) => (
-          <li
-            key={`${logo.src}-${index}`}
-            aria-hidden={index >= logos.length}
-            className="mr-8 shrink-0"
-          >
-            <div className="h-20 w-20 overflow-hidden rounded-full border border-slate-200 bg-white shadow-card sm:h-24 sm:w-24">
-              <img
-                src={logo.src}
-                alt={index < logos.length ? logo.name : ''}
-                className="h-full w-full object-cover"
-              />
+        {[...orgs, ...orgs].map((org, index) => {
+          const href = org.facebook_url || org.url || null
+          const inner = (
+            <div className="mr-8 h-20 w-20 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-white shadow-card transition hover:border-brand-300 sm:h-24 sm:w-24">
+              {org.logo ? (
+                <img
+                  src={org.logo}
+                  alt={index < orgs.length ? org.name : ''}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-slate-300">
+                  {org.name.charAt(0)}
+                </div>
+              )}
             </div>
-          </li>
-        ))}
+          )
+          return (
+            <li
+              key={`${org.id}-${index}`}
+              aria-hidden={index >= orgs.length}
+              className="shrink-0"
+            >
+              {href ? (
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={org.name}
+                  tabIndex={index < orgs.length ? 0 : -1}
+                >
+                  {inner}
+                </a>
+              ) : (
+                <span title={org.name}>{inner}</span>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

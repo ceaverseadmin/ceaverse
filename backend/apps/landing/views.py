@@ -126,6 +126,9 @@ class SubOrganizationAdminViewSet(viewsets.ModelViewSet):
 class OrganizationFeedbackSerializer(serializers.Serializer):
     org = serializers.IntegerField()
     message = serializers.CharField(max_length=2000)
+    name = serializers.CharField(
+        required=False, allow_blank=True, max_length=120, default=""
+    )
 
 
 class FeedbackView(APIView):
@@ -157,12 +160,14 @@ class FeedbackView(APIView):
                 status=400,
             )
 
+        sender_name = serializer.validated_data.get("name", "").strip()
+        attribution = f"\n\n— {sender_name}" if sender_name else ""
         try:
             send_mail(
                 f"Anonymous feedback for {org.name} — CEAVERSE",
                 "A visitor submitted the following anonymous feedback "
                 f"for {org.name} via the CEAVERSE portal.\n\n"
-                f"{serializer.validated_data['message']}\n",
+                f"{serializer.validated_data['message']}{attribution}\n",
                 settings.DEFAULT_FROM_EMAIL,
                 [org.email],
                 fail_silently=False,

@@ -368,6 +368,18 @@ class TestFeedback:
         assert "Great work this semester!" in sent.body
         assert sent.reply_to == []
 
+    def test_includes_optional_sender_name(self, api_client):
+        org = SubOrganization.objects.create(
+            name="ICpEP", email="icep@example.com"
+        )
+        response = api_client.post(
+            FEEDBACK_URL,
+            {"org": str(org.pk), "message": "Hi", "name": "Kevin"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert "— Kevin" in mail.outbox[0].body
+
     def test_rejects_unknown_org(self, api_client):
         response = api_client.post(
             FEEDBACK_URL,
@@ -394,7 +406,7 @@ class TestFeedback:
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
-    def test_ignores_sender_fields(self, api_client):
+    def test_ignores_sender_contact_fields(self, api_client):
         org = SubOrganization.objects.create(
             name="ICpEP", email="icep@example.com"
         )
@@ -404,12 +416,12 @@ class TestFeedback:
                 "org": str(org.pk),
                 "message": "Hi",
                 "email": "attacker@example.com",
-                "name": "Mallory",
+                "contact": "09171234567",
             },
             format="json",
         )
         assert response.status_code == status.HTTP_200_OK
         assert len(mail.outbox) == 1
         assert mail.outbox[0].to == ["icep@example.com"]
-        assert "Mallory" not in mail.outbox[0].body
         assert "attacker@example.com" not in mail.outbox[0].body
+        assert "09171234567" not in mail.outbox[0].body

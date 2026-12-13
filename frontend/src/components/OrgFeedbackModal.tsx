@@ -1,10 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Modal } from './Modal'
 import { fetchSubOrganizations, submitOrgFeedback } from '../lib/services'
+import type { SubOrganization } from '../lib/types'
 
 export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
-  const [orgId, setOrgId] = useState('')
+  const [selected, setSelected] = useState<SubOrganization | null>(null)
+  const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
 
@@ -22,18 +25,32 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    mutation.mutate({ org: Number(orgId), message: message.trim() })
+    if (!selected) return
+    mutation.mutate({
+      org: selected.id,
+      message: message.trim(),
+      name: name.trim() || undefined,
+    })
   }
 
-  const selectedOrg = orgs.find((org) => org.id === Number(orgId))
+  const resetToPicker = () => {
+    setSelected(null)
+    setMessage('')
+    setName('')
+    mutation.reset()
+  }
 
   return (
-    <Modal title="Send feedback" onClose={onClose} size="md">
+    <Modal
+      title={sent ? 'Message sent' : selected ? `Feedback for ${selected.name}` : 'Send feedback'}
+      onClose={onClose}
+      size="md"
+    >
       {sent ? (
         <div className="py-4 text-center">
           <p className="font-medium text-emerald-700">Message sent!</p>
           <p className="mt-1 text-sm text-slate-500">
-            Your anonymous feedback was delivered to {selectedOrg?.name}.
+            Your feedback was delivered to {selected?.name}.
           </p>
           <button
             type="button"
@@ -43,36 +60,76 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
             Done
           </button>
         </div>
-      ) : orgs.length === 0 ? (
-        <p className="py-4 text-center text-sm text-slate-500">
-          Feedback is not available right now. Please try again later.
-        </p>
+      ) : !selected ? (
+        orgs.length === 0 ? (
+          <p className="py-4 text-center text-sm text-slate-500">
+            Feedback is not available right now. Please try again later.
+          </p>
+        ) : (
+          <div>
+            <p className="text-sm text-slate-500">
+              Choose an organization to send anonymous feedback to.
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+              {orgs.map((org) => (
+                <button
+                  key={org.id}
+                  type="button"
+                  onClick={() => {
+                    setSelected(org)
+                    mutation.reset()
+                  }}
+                  className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-3 text-center transition hover:border-brand-300 hover:shadow-card"
+                >
+                  <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50">
+                    {org.logo ? (
+                      <img
+                        src={org.logo}
+                        alt={org.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-lg font-bold text-slate-300">
+                        {org.name.charAt(0)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-2 line-clamp-2 text-xs font-medium text-slate-700">
+                    {org.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
       ) : (
         <form onSubmit={handleSubmit}>
+          <button
+            type="button"
+            onClick={resetToPicker}
+            className="mb-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-700"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            Choose a different organization
+          </button>
           <p className="text-sm text-slate-500">
-            Your message is sent anonymously — the organization won't see your
-            name or contact details.
+            Your message is sent anonymously — no contact details are shared.
           </p>
           <label
-            htmlFor="feedback-org"
+            htmlFor="org-feedback-name"
             className="mt-4 mb-1 block text-sm font-medium text-slate-700"
           >
-            Organization
+            Name <span className="font-normal text-slate-400">(optional)</span>
           </label>
-          <select
-            id="feedback-org"
-            required
-            value={orgId}
-            onChange={(e) => setOrgId(e.target.value)}
+          <input
+            id="org-feedback-name"
+            type="text"
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Anonymous if left blank"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-          >
-            <option value="">Select an organization...</option>
-            {orgs.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
-              </option>
-            ))}
-          </select>
+          />
           <label
             htmlFor="org-feedback-message"
             className="mt-4 mb-1 block text-sm font-medium text-slate-700"
@@ -104,7 +161,7 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending || !orgId || !message.trim()}
+              disabled={mutation.isPending || !message.trim()}
               className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {mutation.isPending ? 'Sending...' : 'Send feedback'}
