@@ -48,13 +48,11 @@ FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://ceaverse-dev.vercel.app")
 # Override email domain for production
 EMAIL_DOMAIN = os.environ.get("EMAIL_DOMAIN", render_hostname)
 
-# Switch to SMTP backend if Brevo credentials are configured, unless
-# EMAIL_BACKEND was explicitly set in the environment.
-if (
-    os.environ.get("EMAIL_HOST_PASSWORD")
-    and "EMAIL_BACKEND" not in os.environ
-):
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# Render blocks outbound SMTP ports, so delivery must go through the
+# Brevo transactional HTTP API. Switch to it when BREVO_API_KEY is set,
+# unless EMAIL_BACKEND was explicitly set in the environment.
+if os.environ.get("BREVO_API_KEY") and "EMAIL_BACKEND" not in os.environ:
+    EMAIL_BACKEND = "common.backends.BrevoEmailBackend"
 
 # django-csp 4.x reads CONTENT_SECURITY_POLICY; the legacy CSP_* settings are
 # no longer supported. Exclude the Django admin because it uses inline scripts.
