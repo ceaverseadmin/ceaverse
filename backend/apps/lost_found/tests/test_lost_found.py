@@ -1,11 +1,27 @@
 """Tests for the lost & found module."""
+import io
 import json
 
 import pytest
 from accounts.tests.factories import PASSWORD, AdminFactory, UserFactory
+from django.core.files.uploadedfile import SimpleUploadedFile
 from lost_found.models import LostFoundItem
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
+
+
+def _make_png_bytes():
+    buffer = io.BytesIO()
+    Image.new("RGB", (1, 1), (200, 30, 30)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+PNG_BYTES = _make_png_bytes()
+
+
+def make_image(name="photo.png"):
+    return SimpleUploadedFile(name, PNG_BYTES, content_type="image/png")
 
 ITEMS_URL = "/api/lost-found/items/"
 ADMIN_ITEMS_URL = "/api/lost-found/admin/items/"
@@ -90,6 +106,37 @@ class TestPublicSubmission:
         assert response.status_code == status.HTTP_201_CREATED
         assert LostFoundItem.objects.get().contact_name == "jane"
 
+    def test_submit_with_multiple_images(self, api_client):
+        data = {
+            **submit_payload(),
+            "images": [
+                make_image("a.png"),
+                make_image("b.png"),
+                make_image("c.png"),
+            ],
+        }
+        response = api_client.post(ITEMS_URL, data, format="multipart")
+        assert response.status_code == status.HTTP_201_CREATED, env(response)
+        item = LostFoundItem.objects.get()
+        assert item.gallery_images.count() == 3
+        listed = env(api_client.get(ITEMS_URL))["data"][0]
+        assert len(listed["images"]) == 3
+
+    def test_submit_rejects_more_than_five_images(self, api_client):
+        data = {
+            **submit_payload(),
+            "images": [make_image(f"{i}.png") for i in range(6)],
+        }
+        response = api_client.post(ITEMS_URL, data, format="multipart")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_legacy_image_included_in_images_list(self, api_client):
+        data = {**submit_payload(), "image": make_image("cover.png")}
+        response = api_client.post(ITEMS_URL, data, format="multipart")
+        assert response.status_code == status.HTTP_201_CREATED
+        data = env(api_client.get(ITEMS_URL))["data"][0]
+        assert len(data["images"]) == 1
+
 
 # ---------------------------------------------------------------------------
 # Public list & claim
@@ -162,6 +209,35 @@ class TestPublicLookup:
         response = api_client.get(ITEMS_URL, {"item_type": "lost"})
         titles = [item["title"] for item in env(response)["data"]]
         assert titles == ["Lost calculator"]
+
+    def test_lost_filter_excludes_resolved_items(self, api_client):
+        LostFoundItem.objects.create(
+            **submit_payload(item_type="lost", title="Open wallet")
+        )
+        LostFoundItem.objects.create(
+            **submit_payload(
+                item_type="lost",
+                title="Claimed watch",
+                status=LostFoundItem.Status.RESOLVED,
+            )
+        )
+        response = api_client.get(ITEMS_URL, {"item_type": "lost"})
+        titles = [item["title"] for item in env(response)["data"]]
+        assert titles == ["Open wallet"]
+
+    def test_lost_filter_with_explicit_status_keeps_resolved(self, api_client):
+        LostFoundItem.objects.create(
+            **submit_payload(
+                item_type="lost",
+                title="Claimed watch",
+                status=LostFoundItem.Status.RESOLVED,
+            )
+        )
+        response = api_client.get(
+            ITEMS_URL, {"item_type": "lost", "status": "resolved"}
+        )
+        titles = [item["title"] for item in env(response)["data"]]
+        assert titles == ["Claimed watch"]
 
     def test_found_filter_includes_matched_and_resolved_lost_items(
         self, api_client

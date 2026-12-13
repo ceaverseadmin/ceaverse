@@ -83,3 +83,24 @@ class LostFoundItem(models.Model):
 
     def __str__(self):
         return f"{self.get_item_type_display()} · {self.title}"
+
+
+class LostFoundItemImage(models.Model):
+    """An additional photo attached to a lost & found report."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    item = models.ForeignKey(
+        LostFoundItem, on_delete=models.CASCADE, related_name="gallery_images"
+    )
+    image = models.ImageField(
+        upload_to=UploadToPath("lost_found/gallery"),
+        validators=[validate_image],
+    )
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
+
+    def __str__(self):
+        return f"{self.item_id} · image {self.order}"

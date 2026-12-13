@@ -38,7 +38,7 @@ class PublicItemListView(APIView):
                 LostFoundItem.Status.MATCHED,
                 LostFoundItem.Status.RESOLVED,
             ],
-        )
+        ).prefetch_related("gallery_images")
         item_type = request.query_params.get("item_type")
         category = request.query_params.get("category")
         status_filter = request.query_params.get("status")
@@ -52,6 +52,10 @@ class PublicItemListView(APIView):
                         LostFoundItem.Status.RESOLVED,
                     ],
                 )
+            )
+        elif item_type == LostFoundItem.ItemType.LOST and not status_filter:
+            queryset = queryset.filter(item_type=item_type).exclude(
+                status=LostFoundItem.Status.RESOLVED
             )
         elif item_type:
             queryset = queryset.filter(item_type=item_type)
@@ -252,7 +256,7 @@ class RequestTurnoverView(APIView):
 class LostFoundItemViewSet(viewsets.ModelViewSet):
     """Admin management of lost & found reports."""
 
-    queryset = LostFoundItem.objects.all()
+    queryset = LostFoundItem.objects.prefetch_related("gallery_images")
     serializer_class = AdminItemSerializer
     permission_classes = (IsAdminOrHigher,)
     http_method_names = ["get", "post", "patch", "delete"]

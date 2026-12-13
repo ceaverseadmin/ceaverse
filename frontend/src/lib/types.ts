@@ -122,6 +122,7 @@ export interface LostFoundItem {
   location: string
   date: string | null
   image: string | null
+  images: { image: string }[]
   contact_name: string
   contact_email: string
   status: string

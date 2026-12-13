@@ -5,6 +5,8 @@ import { X } from 'lucide-react'
 import { ErrorState, PageHeader } from '../components/Feedback'
 import { submitLostFound } from '../lib/services'
 
+const MAX_IMAGES = 5
+
 const categories = [
   { value: 'id_card', label: 'ID Card' },
   { value: 'wallet', label: 'Wallet' },
@@ -30,7 +32,7 @@ const inputClass =
 
 export default function LostFoundSubmitPage() {
   const [form, setForm] = useState(initialForm)
-  const [image, setImage] = useState<File | null>(null)
+  const [images, setImages] = useState<File[]>([])
   const [submitted, setSubmitted] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -48,15 +50,32 @@ export default function LostFoundSubmitPage() {
 
   const resetForm = () => {
     setForm(initialForm)
-    setImage(null)
+    setImages([])
     setSubmitted(false)
   }
+
+  const handleImagesChange = (files: FileList | null) => {
+    if (!files) return
+    setImages((prev) => {
+      const next = [...prev]
+      for (const file of Array.from(files)) {
+        if (next.length >= MAX_IMAGES) break
+        if (!next.some((f) => f.name === file.name && f.size === file.size)) {
+          next.push(file)
+        }
+      }
+      return next
+    })
+  }
+
+  const removeImage = (index: number) =>
+    setImages((prev) => prev.filter((_, i) => i !== index))
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const payload = new FormData()
     Object.entries(form).forEach(([key, value]) => payload.append(key, value))
-    if (image) payload.append('image', image)
+    images.forEach((file) => payload.append('images', file))
     mutation.mutate(payload)
   }
 
@@ -160,14 +179,39 @@ export default function LostFoundSubmitPage() {
 
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            Photo (optional)
+            Photos (optional, up to {MAX_IMAGES})
           </label>
           <input
             type="file"
             accept="image/*"
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+            multiple
+            onChange={(e) => {
+              handleImagesChange(e.target.files)
+              e.target.value = ''
+            }}
             className={inputClass}
           />
+          {images.length > 0 && (
+            <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
+              {images.map((file, index) => (
+                <div key={`${file.name}-${index}`} className="relative">
+                  <img
+                    src={URL.createObjectURL(file)}
+                    alt={file.name}
+                    className="h-20 w-full rounded-lg border border-slate-200 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    aria-label={`Remove ${file.name}`}
+                    className="absolute -top-1.5 -right-1.5 rounded-full bg-slate-900 p-0.5 text-white shadow-sm transition hover:bg-brand-600"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">

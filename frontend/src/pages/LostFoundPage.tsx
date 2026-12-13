@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, X } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { ErrorState, EmptyState, PageHeader } from '../components/Feedback'
 import { Modal } from '../components/Modal'
 import { LostFoundPageSkeleton } from '../components/PublicSkeletons'
@@ -44,6 +44,10 @@ export default function LostFoundPage() {
   const [selected, setSelected] = useState<LostFoundItem | null>(null)
   const [reportingFound, setReportingFound] = useState<LostFoundItem | null>(null)
   const [turnoverTarget, setTurnoverTarget] = useState<LostFoundItem | null>(null)
+  const [lightbox, setLightbox] = useState<{
+    urls: string[]
+    index: number
+  } | null>(null)
   const queryClient = useQueryClient()
   const active = filters.find((f) => f.value === filter) ?? filters[0]
   const { data, isLoading, isError } = useQuery({
@@ -174,6 +178,7 @@ export default function LostFoundPage() {
               item.item_type === 'found' &&
               !isTurnedOver &&
               !item.turnover_requested_at
+            const images = itemImages(item)
             return (
               <div
                 key={item.id}
@@ -192,15 +197,11 @@ export default function LostFoundPage() {
                     : 'transition-all duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-card-hover'
                 }`}
               >
-                {item.image && (
-                  <div className="h-44 w-full overflow-hidden bg-slate-100">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </div>
+                {images.length > 0 && (
+                  <ItemImageCarousel
+                    urls={images}
+                    onView={(index) => setLightbox({ urls: images, index })}
+                  />
                 )}
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -293,6 +294,9 @@ export default function LostFoundPage() {
           onClaim={handleClaim}
           onReportFound={() => openFoundModal(selected)}
           onRequestTurnover={() => setTurnoverTarget(selected)}
+          onViewImage={(index) =>
+            setLightbox({ urls: itemImages(selected), index })
+          }
         />
       )}
 
@@ -305,6 +309,15 @@ export default function LostFoundPage() {
           onSubmit={(values) =>
             foundMutation.mutate({ id: reportingFound.id, ...values })
           }
+        />
+      )}
+
+      {lightbox && (
+        <ImageLightbox
+          urls={lightbox.urls}
+          index={lightbox.index}
+          onNavigate={(index) => setLightbox({ urls: lightbox.urls, index })}
+          onClose={() => setLightbox(null)}
         />
       )}
 
@@ -347,6 +360,138 @@ export default function LostFoundPage() {
   )
 }
 
+function itemImages(item: LostFoundItem): string[] {
+  const urls = (item.images ?? []).map((img) => img.image).filter(Boolean)
+  if (urls.length === 0 && item.image) urls.push(item.image)
+  return urls
+}
+
+function ItemImageCarousel({
+  urls,
+  onView,
+}: {
+  urls: string[]
+  onView: (index: number) => void
+}) {
+  const [index, setIndex] = useState(0)
+  const safeIndex = Math.min(index, urls.length - 1)
+  const go = (delta: number) =>
+    setIndex((i) => (i + delta + urls.length) % urls.length)
+
+  return (
+    <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+      <img
+        src={urls[safeIndex]}
+        alt=""
+        loading="lazy"
+        onClick={(e) => {
+          e.stopPropagation()
+          onView(safeIndex)
+        }}
+        className="h-full w-full cursor-zoom-in object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+      />
+      {urls.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous image"
+            onClick={(e) => {
+              e.stopPropagation()
+              go(-1)
+            }}
+            className="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next image"
+            onClick={(e) => {
+              e.stopPropagation()
+              go(1)
+            }}
+            className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white">
+            {safeIndex + 1}/{urls.length}
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ImageLightbox({
+  urls,
+  index,
+  onNavigate,
+  onClose,
+}: {
+  urls: string[]
+  index: number
+  onNavigate: (index: number) => void
+  onClose: () => void
+}) {
+  const safeIndex = Math.min(index, urls.length - 1)
+  const go = (delta: number) =>
+    onNavigate((safeIndex + delta + urls.length) % urls.length)
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
+      >
+        <X className="h-6 w-6" />
+      </button>
+      {urls.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous image"
+            onClick={(e) => {
+              e.stopPropagation()
+              go(-1)
+            }}
+            className="absolute left-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next image"
+            onClick={(e) => {
+              e.stopPropagation()
+              go(1)
+            }}
+            className="absolute right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </>
+      )}
+      <img
+        src={urls[safeIndex]}
+        alt=""
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[85vh] max-w-full rounded-lg object-contain shadow-2xl"
+      />
+      {urls.length > 1 && (
+        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">
+          {safeIndex + 1} / {urls.length}
+        </span>
+      )}
+    </div>
+  )
+}
+
 function ItemDetailsList({
   item,
   linkContact = false,
@@ -357,7 +502,7 @@ function ItemDetailsList({
   className?: string
 }) {
   const locationLabel = item.item_type === 'lost' ? 'Lost at' : 'Found at'
-  const contactText = item.contact_email || item.contact_name
+  const ownerLabel = item.item_type === 'lost' ? 'Owner' : 'Reporter'
   const founderText = [
     item.founder_name,
     item.founder_contact,
@@ -369,6 +514,32 @@ function ItemDetailsList({
 
   return (
     <div className={`space-y-3 text-sm ${className}`}>
+      {(item.contact_name || item.contact_email) && (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {ownerLabel}
+          </p>
+          <p className="mt-0.5 text-slate-700">
+            {item.contact_name && (
+              <span className="font-medium text-slate-800">
+                {item.contact_name}
+                {item.contact_email ? ' · ' : ''}
+              </span>
+            )}
+            {item.contact_email &&
+              (linkContact ? (
+                <a
+                  href={`mailto:${item.contact_email}`}
+                  className="text-brand-600 transition hover:text-brand-700"
+                >
+                  {item.contact_email}
+                </a>
+              ) : (
+                <span className="text-brand-600">{item.contact_email}</span>
+              ))}
+          </p>
+        </div>
+      )}
       {founderText && (
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
@@ -396,34 +567,6 @@ function ItemDetailsList({
               </dd>
             </div>
           )}
-          {linkContact
-            ? (item.contact_name || item.contact_email) && (
-                <div className="flex flex-wrap items-baseline gap-1.5">
-                  <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
-                  <dd className="text-slate-600">
-                    {item.contact_name && (
-                      <span className="font-medium text-slate-800">
-                        {item.contact_name}
-                        {item.contact_email ? ' · ' : ''}
-                      </span>
-                    )}
-                    {item.contact_email && (
-                      <a
-                        href={`mailto:${item.contact_email}`}
-                        className="text-brand-600 transition hover:text-brand-700"
-                      >
-                        {item.contact_email}
-                      </a>
-                    )}
-                  </dd>
-                </div>
-              )
-            : contactText && (
-                <div className="flex items-baseline gap-1.5">
-                  <dt className="shrink-0 font-medium text-slate-700">Contact:</dt>
-                  <dd className="truncate text-brand-600">{contactText}</dd>
-                </div>
-              )}
         </dl>
       </div>
     </div>
@@ -600,6 +743,7 @@ function ItemDetailModal({
   onClaim,
   onReportFound,
   onRequestTurnover,
+  onViewImage,
 }: {
   item: LostFoundItem
   claiming: boolean
@@ -607,6 +751,7 @@ function ItemDetailModal({
   onClaim: () => void
   onReportFound: () => void
   onRequestTurnover: () => void
+  onViewImage: (index: number) => void
 }) {
   const claimed = item.status === 'resolved'
   const canReportFound = item.item_type === 'lost' && item.status === 'open'
@@ -658,13 +803,38 @@ function ItemDetailModal({
           </button>
         </div>
 
-        {item.image && (
-          <img
-            src={item.image}
-            alt={item.title}
-            className={`h-64 w-full object-cover sm:h-80 ${claimed ? 'opacity-60' : ''}`}
-          />
-        )}
+        {(() => {
+          const images = itemImages(item)
+          if (images.length === 0) return null
+          if (images.length === 1) {
+            return (
+              <img
+                src={images[0]}
+                alt={item.title}
+                onClick={() => onViewImage(0)}
+                className={`h-64 w-full cursor-zoom-in object-cover sm:h-80 ${
+                  claimed ? 'opacity-60' : ''
+                }`}
+              />
+            )
+          }
+          return (
+            <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-3">
+              {images.map((url, i) => (
+                <img
+                  key={url}
+                  src={url}
+                  alt={`${item.title} ${i + 1}`}
+                  loading="lazy"
+                  onClick={() => onViewImage(i)}
+                  className={`aspect-[4/3] w-full cursor-zoom-in rounded-lg object-cover ${
+                    claimed ? 'opacity-60' : ''
+                  }`}
+                />
+              ))}
+            </div>
+          )
+        })()}
 
         <div className="p-6">
           <h2 className="text-xl font-bold text-slate-900">{item.title}</h2>
