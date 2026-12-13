@@ -28,7 +28,7 @@ export function HomePageSkeleton() {
   return (
     <SkeletonStatus label="Loading portal content">
       <section className="relative overflow-hidden bg-brand-950">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 py-20 md:py-24 lg:grid-cols-2 lg:gap-16 lg:py-28">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-28">
           <div className="max-w-xl space-y-5">
             <Skeleton className="h-6 w-64 max-w-full rounded-full bg-white/10" />
             <Skeleton className="h-12 w-full max-w-lg bg-white/10" />
@@ -39,25 +39,25 @@ export function HomePageSkeleton() {
               <Skeleton className="h-12 w-40 bg-white/15" />
               <Skeleton className="h-12 w-36 bg-white/10" />
             </div>
+            <div className="flex flex-wrap gap-6 pt-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-4 w-28 bg-white/10" />
+              ))}
+            </div>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-white/10 p-3">
-            <div className="rounded-xl bg-slate-50 p-3">
-              <div className="flex items-center justify-between gap-3">
-                <Skeleton className="h-7 w-40" />
-                <Skeleton className="h-7 w-20" />
-              </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-[86px_1fr]">
-                <Skeleton className="h-40" />
-                <div className="space-y-3">
-                  <Skeleton className="h-5 w-1/2" />
-                  <div className="grid grid-cols-2 gap-2">
-                    {Array.from({ length: 4 }).map((_, index) => (
-                      <Skeleton key={index} className="h-14" />
-                    ))}
-                  </div>
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/5 p-4"
+              >
+                <Skeleton className="h-12 w-12 shrink-0 rounded-xl bg-white/10" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-5 w-3/4 bg-white/10" />
+                  <Skeleton className="h-4 w-1/2 bg-white/10" />
                 </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>

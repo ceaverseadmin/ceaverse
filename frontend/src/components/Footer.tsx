@@ -1,5 +1,66 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Globe, Mail } from 'lucide-react'
+import { Code2, Globe, Mail } from 'lucide-react'
+import { Modal } from './Modal'
+
+interface CommitteeMember {
+  name: string
+  role: string
+  avatar?: string
+}
+
+// Replace with the actual CeaVerse Committee members and profile image paths (e.g. /team/name.jpg).
+const COMMITTEE_MEMBERS: CommitteeMember[] = [
+  {
+    name: 'Developer Name 1',
+    role: 'Project Lead & Full-Stack Developer',
+  },
+  {
+    name: 'Developer Name 2',
+    role: 'Frontend Developer',
+  },
+  {
+    name: 'Developer Name 3',
+    role: 'Backend Developer',
+  },
+  {
+    name: 'Developer Name 4',
+    role: 'UI/UX Designer',
+  },
+]
+
+function getInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+function MemberAvatar({ name, avatar }: { name: string; avatar?: string }) {
+  const [imgError, setImgError] = useState(false)
+
+  if (avatar && !imgError) {
+    return (
+      <img
+        src={avatar}
+        alt={name}
+        onError={() => setImgError(true)}
+        className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-brand-100"
+      />
+    )
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700 ring-2 ring-brand-100"
+    >
+      {getInitials(name) || 'CV'}
+    </div>
+  )
+}
 
 function FacebookIcon({ className = '' }: { className?: string }) {
   return (
@@ -15,6 +76,8 @@ function FacebookIcon({ className = '' }: { className?: string }) {
 }
 
 export default function Footer() {
+  const [showCommittee, setShowCommittee] = useState(false)
+
   return (
     <footer className="relative border-t border-brand-800 text-white">
       <img
@@ -144,7 +207,45 @@ export default function Footer() {
             </a>
           </span>
         </div>
+        <div className="mt-1.5 px-4">
+          <button
+            type="button"
+            onClick={() => setShowCommittee(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white"
+          >
+            <Code2 className="h-3.5 w-3.5" aria-hidden />
+            <span>Developed by CeaVerse Committee</span>
+          </button>
+        </div>
       </div>
+
+      {showCommittee && (
+        <Modal
+          title="CeaVerse Committee"
+          onClose={() => setShowCommittee(false)}
+          size="lg"
+        >
+          <p className="text-sm text-slate-600">
+            Meet the developers and contributors behind the CEAVERSE Web Portal.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {COMMITTEE_MEMBERS.map((member) => (
+              <div
+                key={`${member.name}-${member.role}`}
+                className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+              >
+                <MemberAvatar name={member.name} avatar={member.avatar} />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900">{member.name}</p>
+                  <p className="mt-0.5 text-xs font-medium text-brand-700">
+                    {member.role}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
     </footer>
   )
 }

@@ -6,6 +6,10 @@ import {
   Eye,
   FileDown,
   Info,
+  LibraryBig,
+  Map,
+  MessageSquareText,
+  PackageSearch,
   Target,
   type LucideIcon,
 } from 'lucide-react'
@@ -21,6 +25,40 @@ interface PublicStats {
   buildings: number
   items_returned: number
 }
+
+interface HeroPortalItem {
+  title: string
+  subtitle: string
+  to: string
+  icon: LucideIcon
+}
+
+const HERO_PORTALS: HeroPortalItem[] = [
+  {
+    title: 'Engineering & Architecture Library',
+    subtitle: 'Ebook Collection',
+    to: '/library',
+    icon: LibraryBig,
+  },
+  {
+    title: 'Lost and Found Corner',
+    subtitle: 'FindBack System',
+    to: '/lost-found',
+    icon: PackageSearch,
+  },
+  {
+    title: 'Student Voice Portal',
+    subtitle: 'Organization Review System',
+    to: '/voice',
+    icon: MessageSquareText,
+  },
+  {
+    title: 'Wayfinding Maps',
+    subtitle: 'CEA Floor Plans',
+    to: '/navigate',
+    icon: Map,
+  },
+]
 
 function SectionHeading({
   eyebrow,
@@ -95,7 +133,12 @@ export default function HomePage() {
     !hero.cta_url || hero.cta_url === '/ebooks' ? '/library' : hero.cta_url
   const ctaIsInternal = ctaHref.startsWith('/')
 
-  const stats: PublicStats = statsData || { books: 0, rooms: 0, buildings: 0, items_returned: 0 }
+  const stats: PublicStats = statsData || {
+    books: 0,
+    rooms: 0,
+    buildings: 0,
+    items_returned: 0,
+  }
 
   return (
     <div>
@@ -120,78 +163,108 @@ export default function HomePage() {
         />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.07),transparent_60%)]" />
 
-        <div className="relative mx-auto max-w-3xl px-4 py-20 text-center md:py-24 lg:py-28">
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand-600/40 bg-brand-900/60 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-brand-200 fade-up animate-delay-100">
-            <span className="relative flex h-2 w-2" aria-hidden>
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-400" />
-            </span>
-            College of Engineering and Architecture
-          </p>
-          <h1 className="mt-6 text-5xl font-bold leading-[1.1] tracking-tight text-white break-words md:text-6xl lg:text-7xl fade-up animate-delay-200">
-            {hero.title || 'Welcome to CEAVERSE Web Portal'}
-          </h1>
-          <p className="mt-5 text-lg leading-relaxed text-brand-100/90 md:text-xl fade-up animate-delay-300">
-            {hero.subtitle || 'Access study materials, report lost items, find rooms, and share your voice with the student council.'}
-          </p>
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center fade-up animate-delay-400">
-            {ctaIsInternal ? (
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-28">
+          <div className="text-left">
+            <p className="inline-flex items-center gap-2 rounded-full border border-brand-600/40 bg-brand-900/60 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-brand-200 fade-up animate-delay-100">
+              <span className="relative flex h-2 w-2" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-400" />
+              </span>
+              College of Engineering and Architecture
+            </p>
+            <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-white break-words sm:text-5xl lg:text-6xl fade-up animate-delay-200">
+              {hero.title || 'Welcome to CEAVERSE Web Portal'}
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-brand-100/90 md:text-lg fade-up animate-delay-300">
+              {hero.subtitle ||
+                'Access study materials, report lost items, find rooms, and share your voice with the student council.'}
+            </p>
+            <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center fade-up animate-delay-400">
+              {ctaIsInternal ? (
+                <Link
+                  to={ctaHref}
+                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:bg-brand-50"
+                >
+                  {ctaLabel}
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                    aria-hidden
+                  />
+                </Link>
+              ) : (
+                <a
+                  href={ctaHref}
+                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:bg-brand-50"
+                >
+                  {ctaLabel}
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                    aria-hidden
+                  />
+                </a>
+              )}
               <Link
-                to={ctaHref}
-                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:bg-brand-50"
+                to="/lost-found"
+                className="inline-flex items-center justify-center rounded-xl border border-white/25 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10"
               >
-                {ctaLabel}
-                <ArrowRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                  aria-hidden
-                />
+                Report an item
               </Link>
-            ) : (
-              <a
-                href={ctaHref}
-                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:bg-brand-50"
-              >
-                {ctaLabel}
-                <ArrowRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                  aria-hidden
-                />
-              </a>
-            )}
-            <Link
-              to="/lost-found"
-              className="inline-flex items-center justify-center rounded-xl border border-white/25 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10"
-            >
-              Report an item
-            </Link>
-          </div>
+            </div>
 
-          {/* Stats */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-brand-200/90 md:gap-8 fade-up animate-delay-500">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-white">{stats.books}+</span>
-              <span>Study Materials</span>
-            </div>
-            <span className="hidden text-brand-400/50 md:inline">•</span>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-white">{stats.rooms}+</span>
-              <span>Laboratory Rooms</span>
-            </div>
-            <span className="hidden text-brand-400/50 md:inline">•</span>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-white">{stats.buildings}</span>
-              <span>Buildings Mapped</span>
-            </div>
-            <span className="hidden text-brand-400/50 md:inline">•</span>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-white">{stats.items_returned}+</span>
-              <span>Items Returned</span>
+            {/* Stats */}
+            <div className="mt-10 flex flex-wrap items-center justify-start gap-x-6 gap-y-3 text-sm text-brand-200/90 fade-up animate-delay-500">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-white">{stats.books}+</span>
+                <span>Study Materials</span>
+              </div>
+              <span className="hidden text-brand-400/50 sm:inline">•</span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-white">{stats.rooms}+</span>
+                <span>Laboratory Rooms</span>
+              </div>
+              <span className="hidden text-brand-400/50 sm:inline">•</span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-white">{stats.buildings}</span>
+                <span>Buildings Mapped</span>
+              </div>
+              <span className="hidden text-brand-400/50 sm:inline">•</span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-white">
+                  {stats.items_returned}+
+                </span>
+                <span>Items Returned</span>
+              </div>
             </div>
           </div>
 
-          <p className="mt-10 text-xs font-semibold uppercase tracking-[0.18em] text-brand-200/75 fade-up animate-delay-500">
-            Ebooks · Lost &amp; Found · Navigate · Student Voice
-          </p>
+          <div className="space-y-3 fade-up animate-delay-300">
+            {HERO_PORTALS.map((portal) => {
+              const PortalIcon = portal.icon
+              return (
+                <Link
+                  key={portal.to}
+                  to={portal.to}
+                  className="group flex items-center gap-4 rounded-2xl border border-white/15 bg-brand-950/60 p-4 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-brand-900/75"
+                >
+                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-100 ring-1 ring-white/15 transition group-hover:bg-white group-hover:text-brand-900">
+                    <PortalIcon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-snug text-white">
+                      {portal.title}
+                    </p>
+                    <p className="mt-0.5 text-sm text-brand-200/85">
+                      {portal.subtitle}
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-white/40 transition-all group-hover:translate-x-1 group-hover:text-white"
+                    aria-hidden
+                  />
+                </Link>
+              )
+            })}
+          </div>
         </div>
       </section>
 
