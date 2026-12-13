@@ -13,7 +13,9 @@ import {
   Target,
   type LucideIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import { LogoMarquee } from '../components/LogoMarquee'
+import { OrgFeedbackModal } from '../components/OrgFeedbackModal'
 import { ErrorState } from '../components/Feedback'
 import { HomePageSkeleton } from '../components/PublicSkeletons'
 import { fetchLandingContent } from '../lib/services'
@@ -107,6 +109,7 @@ function FeatureColumn({
 }
 
 export default function HomePage() {
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['landing'],
     queryFn: fetchLandingContent,
@@ -367,10 +370,21 @@ export default function HomePage() {
               >
                 Student Voice
               </Link>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="rounded-xl border border-white/30 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
+              >
+                Send feedback
+              </button>
             </div>
           </div>
         </div>
       </section>
+
+      {feedbackOpen && (
+        <OrgFeedbackModal onClose={() => setFeedbackOpen(false)} />
+      )}
     </div>
   )
 }
