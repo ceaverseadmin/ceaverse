@@ -29,6 +29,11 @@ export default function BookCard({ book }: { book: Book }) {
           {book.title}
         </h3>
         {book.author && <p className="mt-1 text-sm text-slate-500">{book.author}</p>}
+        {book.description && (
+          <p className="mt-2 line-clamp-2 text-sm text-slate-500">
+            {book.description}
+          </p>
+        )}
         {book.pages != null && (
           <p className="mt-2 text-xs text-slate-400">{book.pages} pages</p>
         )}

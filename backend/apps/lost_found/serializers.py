@@ -31,7 +31,12 @@ class PublicItemSerializer(serializers.ModelSerializer):
             "claimed_at",
             "founder_name",
             "founder_contact",
+            "founder_location",
+            "founder_course",
+            "founder_year_level",
             "found_at",
+            "turnover_requested_at",
+            "turned_over_at",
             "created_at",
         ]
         read_only_fields = [
@@ -40,7 +45,12 @@ class PublicItemSerializer(serializers.ModelSerializer):
             "claimed_at",
             "founder_name",
             "founder_contact",
+            "founder_location",
+            "founder_course",
+            "founder_year_level",
             "found_at",
+            "turnover_requested_at",
+            "turned_over_at",
             "created_at",
         ]
 
@@ -77,6 +87,15 @@ class FoundReportSerializer(serializers.Serializer):
 
     founder_name = serializers.CharField(max_length=120)
     founder_contact = serializers.CharField(max_length=200)
+    founder_location = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, default=""
+    )
+    founder_course = serializers.CharField(
+        max_length=10, required=False, allow_blank=True, default=""
+    )
+    founder_year_level = serializers.CharField(
+        max_length=10, required=False, allow_blank=True, default=""
+    )
 
     def validate_founder_name(self, value: str) -> str:
         cleaned = value.strip()
@@ -115,7 +134,12 @@ class AdminItemSerializer(serializers.ModelSerializer):
             "claimed_at",
             "founder_name",
             "founder_contact",
+            "founder_location",
+            "founder_course",
+            "founder_year_level",
             "found_at",
+            "turnover_requested_at",
+            "turned_over_at",
             "is_public",
             "created_at",
             "updated_at",
@@ -124,6 +148,7 @@ class AdminItemSerializer(serializers.ModelSerializer):
             "id",
             "claimed_at",
             "found_at",
+            "turnover_requested_at",
             "created_at",
             "updated_at",
         ]

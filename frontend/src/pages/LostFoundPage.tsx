@@ -10,6 +10,7 @@ import {
   claimLostFound,
   fetchLostFound,
   reportLostFoundItemFound,
+  requestLostFoundTurnover,
 } from '../lib/services'
 import type { LostFoundItem } from '../lib/types'
 
@@ -18,12 +19,31 @@ const filters = [
   { value: 'lost', label: 'Lost', params: { item_type: 'lost' } },
   { value: 'found', label: 'Found', params: { item_type: 'found' } },
   { value: 'claimed', label: 'Claimed', params: { status: 'resolved' } },
+  { value: 'turned_over', label: 'Turned over', params: { turned_over: 'true' } },
+]
+
+const founderCourses = [
+  { value: '', label: 'Course (optional)' },
+  { value: 'BSCpE', label: 'BSCpE' },
+  { value: 'BSCE', label: 'BSCE' },
+  { value: 'BSARCHI', label: 'BSARCHI' },
+  { value: 'BSECE', label: 'BSECE' },
+]
+
+const founderYearLevels = [
+  { value: '', label: 'Year level (optional)' },
+  { value: '1st', label: '1st Year' },
+  { value: '2nd', label: '2nd Year' },
+  { value: '3rd', label: '3rd Year' },
+  { value: '4th', label: '4th Year' },
+  { value: '5th', label: '5th Year' },
 ]
 
 export default function LostFoundPage() {
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<LostFoundItem | null>(null)
   const [reportingFound, setReportingFound] = useState<LostFoundItem | null>(null)
+  const [turnoverTarget, setTurnoverTarget] = useState<LostFoundItem | null>(null)
   const queryClient = useQueryClient()
   const active = filters.find((f) => f.value === filter) ?? filters[0]
   const { data, isLoading, isError } = useQuery({
@@ -45,17 +65,43 @@ export default function LostFoundPage() {
       id,
       founder_name,
       founder_contact,
+      founder_location,
+      founder_course,
+      founder_year_level,
     }: {
       id: string
       founder_name: string
       founder_contact: string
-    }) => reportLostFoundItemFound(id, { founder_name, founder_contact }),
+      founder_location?: string
+      founder_course?: string
+      founder_year_level?: string
+    }) =>
+      reportLostFoundItemFound(id, {
+        founder_name,
+        founder_contact,
+        founder_location,
+        founder_course,
+        founder_year_level,
+      }),
     onSuccess: (updated) => {
       setReportingFound(null)
       if (selected?.id === updated.id) setSelected(updated)
       queryClient.invalidateQueries({ queryKey: ['lost-found'] })
     },
   })
+
+  const turnoverMutation = useMutation({
+    mutationFn: requestLostFoundTurnover,
+    onSuccess: () => {
+      setTurnoverTarget(null)
+      queryClient.invalidateQueries({ queryKey: ['lost-found'] })
+    },
+  })
+
+  const handleTurnover = () => {
+    if (!turnoverTarget) return
+    turnoverMutation.mutate(turnoverTarget.id)
+  }
 
   const handleClaim = () => {
     if (!selected) return
@@ -123,6 +169,11 @@ export default function LostFoundPage() {
             const claimed = item.status === 'resolved'
             const isMatched = item.status === 'matched'
             const canReportFound = item.item_type === 'lost' && item.status === 'open'
+            const isTurnedOver = Boolean(item.turned_over_at)
+            const canRequestTurnover =
+              item.item_type === 'found' &&
+              !isTurnedOver &&
+              !item.turnover_requested_at
             return (
               <div
                 key={item.id}
@@ -173,6 +224,14 @@ export default function LostFoundPage() {
                         {item.claimed_at ? ` · ${formatDate(item.claimed_at)}` : ''}
                       </span>
                     )}
+                    {isTurnedOver && (
+                      <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                        Turned Over
+                        {item.turned_over_at
+                          ? ` · ${formatDate(item.turned_over_at)}`
+                          : ''}
+                      </span>
+                    )}
                     <span className="ml-auto text-xs text-slate-400">
                       {formatDate(item.date)}
                     </span>
@@ -205,6 +264,20 @@ export default function LostFoundPage() {
                       </button>
                     </div>
                   )}
+                  {canRequestTurnover && (
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setTurnoverTarget(item)
+                        }}
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
+                      >
+                        Turn over to EA-CSC Office
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )
@@ -219,6 +292,7 @@ export default function LostFoundPage() {
           onClose={() => setSelected(null)}
           onClaim={handleClaim}
           onReportFound={() => openFoundModal(selected)}
+          onRequestTurnover={() => setTurnoverTarget(selected)}
         />
       )}
 
@@ -232,6 +306,42 @@ export default function LostFoundPage() {
             foundMutation.mutate({ id: reportingFound.id, ...values })
           }
         />
+      )}
+
+      {turnoverTarget && (
+        <Modal
+          title="Turn over to EA-CSC Office"
+          onClose={() => setTurnoverTarget(null)}
+          size="md"
+        >
+          <p className="text-sm text-slate-600">
+            Confirm that <span className="font-medium">{turnoverTarget.title}</span>{' '}
+            will be turned over to the EA-CSC office. An administrator will verify
+            and mark it as turned over.
+          </p>
+          {turnoverMutation.isError && (
+            <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
+              Could not submit the turnover request. Please try again.
+            </p>
+          )}
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setTurnoverTarget(null)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleTurnover}
+              disabled={turnoverMutation.isPending}
+              className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-50"
+            >
+              {turnoverMutation.isPending ? 'Submitting…' : 'Confirm turnover'}
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   )
@@ -293,13 +403,26 @@ function ItemDetailsList({
               <dd className="truncate text-brand-600">{contactText}</dd>
             </div>
           )}
-      {(item.founder_name || item.founder_contact) && (
+      {(item.founder_name ||
+        item.founder_contact ||
+        item.founder_course ||
+        item.founder_year_level ||
+        item.founder_location) && (
         <div className="flex items-baseline gap-1.5">
           <dt className="shrink-0 font-medium text-emerald-700">Founder:</dt>
           <dd
             className={linkContact ? 'text-emerald-800' : 'truncate text-emerald-800'}
           >
-            {[item.founder_name, item.founder_contact].filter(Boolean).join(' · ')}
+            {[
+              item.founder_name,
+              item.founder_contact,
+              [item.founder_course, item.founder_year_level]
+                .filter(Boolean)
+                .join(' '),
+              item.founder_location,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </dd>
         </div>
       )}
@@ -318,16 +441,28 @@ function FoundReportModal({
   submitting: boolean
   error: boolean
   onClose: () => void
-  onSubmit: (values: { founder_name: string; founder_contact: string }) => void
+  onSubmit: (values: {
+    founder_name: string
+    founder_contact: string
+    founder_location?: string
+    founder_course?: string
+    founder_year_level?: string
+  }) => void
 }) {
   const [founderName, setFounderName] = useState('')
   const [founderContact, setFounderContact] = useState('')
+  const [founderLocation, setFounderLocation] = useState('')
+  const [founderCourse, setFounderCourse] = useState('')
+  const [founderYearLevel, setFounderYearLevel] = useState('')
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     onSubmit({
       founder_name: founderName.trim(),
       founder_contact: founderContact.trim(),
+      founder_location: founderLocation.trim() || undefined,
+      founder_course: founderCourse || undefined,
+      founder_year_level: founderYearLevel || undefined,
     })
   }
 
@@ -378,6 +513,65 @@ function FoundReportModal({
             className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
         </div>
+        <div>
+          <label
+            htmlFor="founder-location"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Location <span className="font-normal text-slate-400">(optional)</span>
+          </label>
+          <input
+            id="founder-location"
+            type="text"
+            maxLength={200}
+            value={founderLocation}
+            onChange={(e) => setFounderLocation(e.target.value)}
+            placeholder="e.g. where you are or where you found it"
+            className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="founder-course"
+              className="block text-sm font-medium text-slate-700"
+            >
+              Course <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <select
+              id="founder-course"
+              value={founderCourse}
+              onChange={(e) => setFounderCourse(e.target.value)}
+              className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            >
+              {founderCourses.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="founder-year"
+              className="block text-sm font-medium text-slate-700"
+            >
+              Year Level <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <select
+              id="founder-year"
+              value={founderYearLevel}
+              onChange={(e) => setFounderYearLevel(e.target.value)}
+              className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            >
+              {founderYearLevels.map((y) => (
+                <option key={y.value} value={y.value}>
+                  {y.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
           <button
             type="button"
@@ -405,15 +599,20 @@ function ItemDetailModal({
   onClose,
   onClaim,
   onReportFound,
+  onRequestTurnover,
 }: {
   item: LostFoundItem
   claiming: boolean
   onClose: () => void
   onClaim: () => void
   onReportFound: () => void
+  onRequestTurnover: () => void
 }) {
   const claimed = item.status === 'resolved'
   const canReportFound = item.item_type === 'lost' && item.status === 'open'
+  const isTurnedOver = Boolean(item.turned_over_at)
+  const canRequestTurnover =
+    item.item_type === 'found' && !isTurnedOver && !item.turnover_requested_at
 
   return (
     <div
@@ -440,6 +639,12 @@ function ItemDetailModal({
             {claimed && (
               <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                 Claimed
+              </span>
+            )}
+            {isTurnedOver && (
+              <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                Turned Over
+                {item.turned_over_at ? ` · ${formatDate(item.turned_over_at)}` : ''}
               </span>
             )}
             <span className="text-xs text-slate-400">{formatDate(item.date)}</span>
@@ -480,6 +685,11 @@ function ItemDetailModal({
               Claimed on {formatDate(item.claimed_at)}
             </p>
           )}
+          {isTurnedOver && item.turned_over_at && (
+            <p className="mt-4 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-700">
+              Turned over to EA-CSC Office on {formatDate(item.turned_over_at)}
+            </p>
+          )}
 
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
             <button
@@ -495,6 +705,15 @@ function ItemDetailModal({
                 className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
               >
                 Found
+              </button>
+            )}
+            {canRequestTurnover && (
+              <button
+                type="button"
+                onClick={onRequestTurnover}
+                className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700"
+              >
+                Turn over to EA-CSC Office
               </button>
             )}
             {!claimed ? (

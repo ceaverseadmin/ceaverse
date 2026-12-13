@@ -54,6 +54,7 @@ export async function fetchLostFound(
     item_type?: string
     category?: string
     status?: string
+    turned_over?: string
   } = {},
 ): Promise<LostFoundItem[]> {
   const { data } = await api.get<ApiEnvelope<LostFoundItem[]>>('/lost-found/items/', {
@@ -80,11 +81,24 @@ export async function claimLostFound(id: string): Promise<LostFoundItem> {
 
 export async function reportLostFoundItemFound(
   id: string,
-  payload: { founder_name: string; founder_contact: string },
+  payload: {
+    founder_name: string
+    founder_contact: string
+    founder_location?: string
+    founder_course?: string
+    founder_year_level?: string
+  },
 ): Promise<LostFoundItem> {
   const { data } = await api.patch<ApiEnvelope<LostFoundItem>>(
     `/lost-found/items/${id}/found/`,
     payload,
+  )
+  return unwrap(data)
+}
+
+export async function requestLostFoundTurnover(id: string): Promise<LostFoundItem> {
+  const { data } = await api.patch<ApiEnvelope<LostFoundItem>>(
+    `/lost-found/items/${id}/turnover/`,
   )
   return unwrap(data)
 }

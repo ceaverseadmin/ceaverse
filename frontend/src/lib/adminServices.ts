@@ -296,7 +296,12 @@ export interface AdminLostFoundItem {
   claimed_at: string | null
   founder_name: string
   founder_contact: string
+  founder_location: string
+  founder_course: string
+  founder_year_level: string
   found_at: string | null
+  turnover_requested_at: string | null
+  turned_over_at: string | null
   is_public: boolean
   created_at: string
   updated_at: string
@@ -310,6 +315,7 @@ export interface LostFoundPayload {
   location?: string
   date?: string | null
   status?: string
+  turned_over_at?: string | null
   is_public?: boolean
 }
 

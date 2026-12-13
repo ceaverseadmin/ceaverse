@@ -47,6 +47,8 @@ class PublicItemListView(APIView):
             queryset = queryset.filter(category=category)
         if status_filter:
             queryset = queryset.filter(status=status_filter)
+        if request.query_params.get("turned_over") == "true":
+            queryset = queryset.filter(turned_over_at__isnull=False)
         serializer = PublicItemSerializer(queryset[:50], many=True)
         return Response(
             {
@@ -164,12 +166,20 @@ class FoundItemView(APIView):
         serializer.is_valid(raise_exception=True)
         item.founder_name = serializer.validated_data["founder_name"]
         item.founder_contact = serializer.validated_data["founder_contact"]
+        item.founder_location = serializer.validated_data.get("founder_location", "")
+        item.founder_course = serializer.validated_data.get("founder_course", "")
+        item.founder_year_level = serializer.validated_data.get(
+            "founder_year_level", ""
+        )
         item.found_at = timezone.now()
         item.status = LostFoundItem.Status.MATCHED
         item.save(
             update_fields=[
                 "founder_name",
                 "founder_contact",
+                "founder_location",
+                "founder_course",
+                "founder_year_level",
                 "found_at",
                 "status",
                 "updated_at",
@@ -179,6 +189,48 @@ class FoundItemView(APIView):
             {
                 "success": True,
                 "message": "Founder details saved.",
+                "data": PublicItemSerializer(item).data,
+                "errors": None,
+            }
+        )
+
+
+class RequestTurnoverView(APIView):
+    """Public action to request turning a found item over to the EA-CSC office."""
+
+    permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "submit"
+
+    def patch(self, request, pk):
+        item = LostFoundItem.objects.filter(pk=pk, is_public=True).first()
+        if item is None:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Report not found.",
+                    "data": None,
+                    "errors": None,
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if item.item_type != LostFoundItem.ItemType.FOUND:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Only found items can be turned over.",
+                    "data": None,
+                    "errors": None,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if item.turned_over_at is None and item.turnover_requested_at is None:
+            item.turnover_requested_at = timezone.now()
+            item.save(update_fields=["turnover_requested_at", "updated_at"])
+        return Response(
+            {
+                "success": True,
+                "message": "Turnover request received.",
                 "data": PublicItemSerializer(item).data,
                 "errors": None,
             }
@@ -199,6 +251,7 @@ class LostFoundItemViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         old_status = serializer.instance.status
+        old_turned_over_at = serializer.instance.turned_over_at
         item = serializer.save()
         if item.status != old_status:
             log_action(
@@ -207,6 +260,23 @@ class LostFoundItemViewSet(viewsets.ModelViewSet):
                 model_name="LostFoundItem",
                 object_id=item.id,
                 details={"from": old_status, "to": item.status},
+                request=self.request,
+            )
+        if item.turned_over_at != old_turned_over_at:
+            log_action(
+                self.request.user,
+                ActivityLog.Action.STATUS_CHANGE,
+                model_name="LostFoundItem",
+                object_id=item.id,
+                details={
+                    "action": "turnover",
+                    "from": old_turned_over_at.isoformat()
+                    if old_turned_over_at
+                    else None,
+                    "to": item.turned_over_at.isoformat()
+                    if item.turned_over_at
+                    else None,
+                },
                 request=self.request,
             )
 

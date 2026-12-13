@@ -128,7 +128,12 @@ export interface LostFoundItem {
   claimed_at: string | null
   founder_name: string
   founder_contact: string
+  founder_location: string
+  founder_course: string
+  founder_year_level: string
   found_at: string | null
+  turnover_requested_at: string | null
+  turned_over_at: string | null
   created_at: string
 }
 

@@ -213,6 +213,107 @@ class TestPublicLookup:
         )
         assert res.status_code == status.HTTP_400_BAD_REQUEST
 
+    def test_public_found_accepts_optional_founder_details(self, api_client):
+        item = LostFoundItem.objects.create(**submit_payload(item_type="lost"))
+        response = api_client.patch(
+            f"{ITEMS_URL}{item.id}/found/",
+            {
+                "founder_name": "Mark",
+                "founder_contact": "09171234567",
+                "founder_location": "Main Library",
+                "founder_course": "BSCpE",
+                "founder_year_level": "3rd",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert item.founder_location == "Main Library"
+        assert item.founder_course == "BSCpE"
+        assert item.founder_year_level == "3rd"
+        data = env(response)["data"]
+        assert data["founder_course"] == "BSCpE"
+
+    def test_public_found_optional_fields_default_blank(self, api_client):
+        item = LostFoundItem.objects.create(**submit_payload(item_type="lost"))
+        response = api_client.patch(
+            f"{ITEMS_URL}{item.id}/found/",
+            {"founder_name": "Mark", "founder_contact": "09171234567"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert item.founder_location == ""
+        assert item.founder_course == ""
+        assert item.founder_year_level == ""
+
+
+# ---------------------------------------------------------------------------
+# Turnover to EA-CSC office
+# ---------------------------------------------------------------------------
+
+class TestTurnover:
+    def test_turnover_request_on_found_item(self, api_client):
+        item = LostFoundItem.objects.create(**submit_payload(item_type="found"))
+        response = api_client.patch(f"{ITEMS_URL}{item.id}/turnover/")
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert item.turnover_requested_at is not None
+        assert item.turned_over_at is None
+
+    def test_turnover_rejected_for_lost_item(self, api_client):
+        item = LostFoundItem.objects.create(**submit_payload(item_type="lost"))
+        response = api_client.patch(f"{ITEMS_URL}{item.id}/turnover/")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_turnover_request_is_idempotent(self, api_client):
+        item = LostFoundItem.objects.create(**submit_payload(item_type="found"))
+        api_client.patch(f"{ITEMS_URL}{item.id}/turnover/")
+        item.refresh_from_db()
+        first = item.turnover_requested_at
+        response = api_client.patch(f"{ITEMS_URL}{item.id}/turnover/")
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert item.turnover_requested_at == first
+
+    def test_list_filters_turned_over(self, api_client):
+        LostFoundItem.objects.create(
+            **submit_payload(title="Pending turnover", item_type="found")
+        )
+        LostFoundItem.objects.create(
+            **submit_payload(
+                title="Turned over",
+                item_type="found",
+                turned_over_at="2026-01-01T00:00:00Z",
+            )
+        )
+        response = api_client.get(ITEMS_URL, {"turned_over": "true"})
+        titles = [item["title"] for item in env(response)["data"]]
+        assert titles == ["Turned over"]
+
+    def test_admin_marks_turned_over_with_custom_date(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        item = LostFoundItem.objects.create(**submit_payload(item_type="found"))
+        api_client.patch(f"{ITEMS_URL}{item.id}/turnover/")
+        response = api_client.patch(
+            f"{ADMIN_ITEMS_URL}{item.id}/",
+            {"turned_over_at": "2026-12-01T10:30:00Z"},
+            format="json",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+        item.refresh_from_db()
+        assert item.turned_over_at is not None
+
+        from accounts.models import ActivityLog
+
+        assert ActivityLog.objects.filter(
+            action=ActivityLog.Action.STATUS_CHANGE,
+            model_name="LostFoundItem",
+            object_id=str(item.id),
+            details__action="turnover",
+        ).exists()
+
 
 # ---------------------------------------------------------------------------
 # Admin management

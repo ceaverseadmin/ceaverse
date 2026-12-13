@@ -6,6 +6,7 @@ from .views import (
     FoundItemView,
     LostFoundItemViewSet,
     PublicItemListView,
+    RequestTurnoverView,
 )
 
 router = DefaultRouter()
@@ -22,6 +23,11 @@ urlpatterns = [
         "items/<uuid:pk>/found/",
         FoundItemView.as_view(),
         name="lost-found-found",
+    ),
+    path(
+        "items/<uuid:pk>/turnover/",
+        RequestTurnoverView.as_view(),
+        name="lost-found-turnover",
     ),
 ]
 urlpatterns += router.urls
