@@ -34,7 +34,9 @@ class MediaAutoCloudinaryStorage(MediaCloudinaryStorage):
 
     def _get_resource_type(self, name: str) -> str:
         extension = get_extension(name)
-        if extension in IMAGE_EXTENSIONS:
+        # Cloudinary strips extensions from image public_ids when saving, while
+        # raw assets (e.g. PDFs) keep their extension in the stored public_id.
+        if extension is None or extension in IMAGE_EXTENSIONS:
             return RESOURCE_TYPES["IMAGE"]
         return RESOURCE_TYPES["RAW"]
 

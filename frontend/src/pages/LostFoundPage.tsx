@@ -98,44 +98,56 @@ export default function LostFoundPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setSelected(item)}
-                className={`group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                className={`group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   claimed
                     ? 'opacity-60 transition hover:opacity-80'
                     : 'transition-all duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-card-hover'
                 }`}
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      item.item_type === 'lost'
-                        ? 'bg-brand-100 text-brand-700'
-                        : 'bg-emerald-100 text-emerald-700'
-                    }`}
-                  >
-                    {titleCase(item.item_type)}
-                  </span>
-                  {claimed && (
-                    <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-                      Claimed
-                      {item.claimed_at ? ` · ${formatDate(item.claimed_at)}` : ''}
-                    </span>
-                  )}
-                  <span className="ml-auto text-xs text-slate-400">
-                    {formatDate(item.date)}
-                  </span>
-                </div>
-                <h3 className="mt-3 font-semibold text-slate-900 transition group-hover:text-brand-700">
-                  {item.title}
-                </h3>
-                {item.description && (
-                  <p className="mt-1 line-clamp-2 text-sm text-slate-600">
-                    {item.description}
-                  </p>
+                {item.image && (
+                  <div className="h-44 w-full overflow-hidden bg-slate-100">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
                 )}
-                <p className="mt-3 text-sm text-slate-500">
-                  {categoryLabel(item.category)}
-                  {item.location ? ` · ${item.location}` : ''}
-                </p>
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        item.item_type === 'lost'
+                          ? 'bg-brand-100 text-brand-700'
+                          : 'bg-emerald-100 text-emerald-700'
+                      }`}
+                    >
+                      {titleCase(item.item_type)}
+                    </span>
+                    {claimed && (
+                      <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                        Claimed
+                        {item.claimed_at ? ` · ${formatDate(item.claimed_at)}` : ''}
+                      </span>
+                    )}
+                    <span className="ml-auto text-xs text-slate-400">
+                      {formatDate(item.date)}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-semibold text-slate-900 transition group-hover:text-brand-700">
+                    {item.title}
+                  </h3>
+                  {item.description && (
+                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                      {item.description}
+                    </p>
+                  )}
+                  <p className="mt-auto pt-3 text-sm text-slate-500">
+                    {categoryLabel(item.category)}
+                    {item.location ? ` · ${item.location}` : ''}
+                  </p>
+                </div>
               </button>
             )
           })}
