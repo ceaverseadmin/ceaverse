@@ -5,6 +5,7 @@ import { AdminTablePageSkeleton } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
 import { Modal } from '../components/Modal'
 import { categoryLabel, mergeCategoryOptions, type CategoryOption } from '../lib/format'
+import { getEmbedInfo } from '../lib/embed'
 import {
   createBook,
   deleteBook,
@@ -456,6 +457,7 @@ function BookForm({
 
   const isYoutube = form.category.trim().toLowerCase() === 'youtube'
   const fileRequired = !book && !isYoutube && !form.url.trim()
+  const embed = getEmbedInfo(form.url)
 
   const update = (key: string, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -554,16 +556,33 @@ function BookForm({
             className={`${inputClass} w-full`}
           />
         </div>
-        <input
-          type="url"
-          placeholder={
-            isYoutube ? 'YouTube / external URL (required)' : 'External URL (optional)'
-          }
-          required={isYoutube}
-          value={form.url}
-          onChange={(e) => update('url', e.target.value)}
-          className={`${inputClass} sm:col-span-2`}
-        />
+        <div className="sm:col-span-3">
+          <input
+            type="url"
+            placeholder={
+              isYoutube
+                ? 'YouTube / external URL (required)'
+                : 'External URL — video links embed (YouTube, Vimeo, TikTok, Facebook, Dailymotion)'
+            }
+            required={isYoutube}
+            value={form.url}
+            onChange={(e) => update('url', e.target.value)}
+            className={`${inputClass} w-full`}
+          />
+          {embed ? (
+            <p className="mt-1.5 flex items-center gap-2 text-xs text-emerald-700">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+              Embeddable video detected: {embed.providerLabel} — a player preview
+              will show on the material card and detail page.
+            </p>
+          ) : (
+            form.url.trim() !== '' && (
+              <p className="mt-1.5 text-xs text-slate-400">
+                This link will open externally (no embedded player detected).
+              </p>
+            )
+          )}
+        </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">
             Cover image

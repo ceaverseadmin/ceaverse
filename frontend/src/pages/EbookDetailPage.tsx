@@ -5,6 +5,7 @@ import PdfPreview from '../components/PdfPreview'
 import { BookDetailSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
 import { fetchBook } from '../lib/services'
+import { getEmbedInfo } from '../lib/embed'
 
 export default function EbookDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -19,6 +20,8 @@ export default function EbookDetailPage() {
   if (isError || !data) {
     return <ErrorState message="This material is not available." />
   }
+
+  const embed = getEmbedInfo(data.url)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -100,9 +103,27 @@ export default function EbookDetailPage() {
         </div>
       </div>
 
-      {data.file && (
+      {embed && (
         <div className="mt-12">
           <h2 className="text-xl font-bold text-slate-900">Preview</h2>
+          <div className="mt-4 aspect-video overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-card">
+            <iframe
+              src={embed.embedUrl}
+              title={`${data.title} — ${embed.providerLabel} video`}
+              className="h-full w-full"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      )}
+
+      {data.file && (
+        <div className="mt-12">
+          <h2 className="text-xl font-bold text-slate-900">
+            {embed ? 'PDF document' : 'Preview'}
+          </h2>
           <div className="mt-4">
             <PdfPreview url={data.file} label="material" />
           </div>
