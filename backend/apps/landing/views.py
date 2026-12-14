@@ -8,8 +8,9 @@ from urllib.parse import urlparse
 
 from accounts.permissions import IsAdminOrHigher
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
+from django.utils.html import escape
 from rest_framework import serializers, viewsets
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny
@@ -133,6 +134,73 @@ class OrganizationFeedbackSerializer(serializers.Serializer):
     )
 
 
+def _feedback_html_body(org_name, message, sender_label, sent_via, sent_at):
+    """Render the HTML version of the org feedback email."""
+    org_name = escape(org_name)
+    message_html = escape(message).replace("\n", "<br>")
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New feedback for {org_name}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;padding:32px 12px;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;overflow:hidden;">
+
+<tr>
+<td style="background-color:#450a0a;padding:28px 32px;">
+  <div style="color:#fbbf24;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;">CEAVERSE Portal</div>
+  <div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:6px;">New feedback received</div>
+  <div style="color:#d6cfcf;font-size:13px;margin-top:4px;">Engineering &amp; Architecture Student Council</div>
+</td>
+</tr>
+
+<tr>
+<td style="padding:28px 32px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;font-size:12px;width:110px;vertical-align:top;">Organization</td>
+      <td style="padding:6px 0;color:#111827;font-size:14px;font-weight:bold;">{org_name}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;font-size:12px;vertical-align:top;">Sent via</td>
+      <td style="padding:6px 0;color:#111827;font-size:14px;">{escape(sent_via)}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;font-size:12px;vertical-align:top;">Date</td>
+      <td style="padding:6px 0;color:#111827;font-size:14px;">{escape(sent_at)}</td>
+    </tr>
+  </table>
+
+  <div style="background-color:#fafafa;border:1px solid #e5e7eb;border-left:4px solid #b45309;border-radius:8px;padding:18px 20px;color:#111827;font-size:15px;line-height:1.6;">
+    {message_html}
+  </div>
+
+  <div style="margin-top:16px;color:#374151;font-size:14px;font-weight:bold;">{sender_label}</div>
+  <div style="margin-top:4px;color:#9ca3af;font-size:12px;">Sent anonymously through the CEAVERSE portal feedback system.</div>
+</td>
+</tr>
+
+<tr>
+<td style="background-color:#f9fafb;border-top:1px solid #e5e7eb;padding:18px 32px;">
+  <div style="color:#6b7280;font-size:12px;line-height:1.5;">
+    This message was sent anonymously via the CEAVERSE portal.<br>
+    Replies to this email will not reach the sender.
+  </div>
+  <div style="color:#450a0a;font-size:12px;font-weight:bold;margin-top:8px;">CEAVERSE &bull; Engineering &amp; Architecture Student Council</div>
+</td>
+</tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>"""
+
+
 class FeedbackView(APIView):
     """Send anonymous feedback to a sub-organization by email.
 
@@ -164,10 +232,12 @@ class FeedbackView(APIView):
 
         sender_name = serializer.validated_data.get("name", "").strip()
         sender_label = f"— {sender_name}" if sender_name else "Anonymous"
+        sender_label_html = escape(sender_label)
 
         frontend_url = getattr(settings, "FRONTEND_URL", "") or ""
         sent_via = urlparse(frontend_url).netloc or "CEAVERSE portal"
         sent_at = timezone.localtime().strftime("%B %d, %Y at %H:%M")
+        message = serializer.validated_data["message"]
         body = (
             "+------------------------------------------------------+\n"
             "|  CEAVERSE PORTAL — NEW FEEDBACK                      |\n"
@@ -180,7 +250,7 @@ class FeedbackView(APIView):
             "\n"
             "--------------------------------------------------------\n"
             "\n"
-            f"{serializer.validated_data['message']}\n"
+            f"{message}\n"
             "\n"
             "--------------------------------------------------------\n"
             "\n"
@@ -193,14 +263,22 @@ class FeedbackView(APIView):
             "--------------------------------------------------------\n"
             "CEAVERSE • Engineering & Architecture Student Council\n"
         )
+        html_body = _feedback_html_body(
+            org_name=org.name,
+            message=message,
+            sender_label=sender_label_html,
+            sent_via=sent_via,
+            sent_at=sent_at,
+        )
         try:
-            send_mail(
+            email = EmailMultiAlternatives(
                 f"[{org.name}] New feedback via CEAVERSE",
                 body,
                 settings.DEFAULT_FROM_EMAIL,
                 [org.email],
-                fail_silently=False,
             )
+            email.attach_alternative(html_body, "text/html")
+            email.send(fail_silently=False)
         except Exception:
             logger.exception("Failed to send feedback email to %s", org.email)
 
