@@ -1,0 +1,145 @@
+"""Tests for the external resource search endpoints (YouTube / Google Books)."""
+import json
+from unittest.mock import MagicMock, patch
+
+import pytest
+from accounts.tests.factories import PASSWORD, AdminFactory
+from rest_framework import status
+from rest_framework.test import APIClient
+
+YOUTUBE_URL = "/api/ebooks/admin/fetch/youtube/"
+BOOKS_URL_FETCH = "/api/ebooks/admin/fetch/books/"
+LOGIN_URL = "/api/auth/login/"
+
+
+@pytest.fixture
+def api_client():
+    return APIClient()
+
+
+@pytest.fixture
+def admin_headers(api_client):
+    admin = AdminFactory.create()
+    response = api_client.post(
+        LOGIN_URL, {"email": admin.email, "password": PASSWORD}, format="json"
+    )
+    tokens = json.loads(response.content)["data"]
+    return {"HTTP_AUTHORIZATION": f"Bearer {tokens['access']}"}
+
+
+def env(response):
+    return json.loads(response.content.decode("utf-8"))
+
+
+def _mock_response(payload, status_code=200):
+    resp = MagicMock()
+    resp.status_code = status_code
+    resp.json.return_value = payload
+    resp.text = json.dumps(payload)
+    return resp
+
+
+class TestYoutubeSearch:
+    def test_requires_query(self, api_client, admin_headers):
+        response = api_client.get(YOUTUBE_URL, **admin_headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_requires_api_key(self, api_client, admin_headers, settings):
+        settings.YOUTUBE_API_KEY = ""
+        response = api_client.get(YOUTUBE_URL, {"q": "circuits"}, **admin_headers)
+        assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+
+    def test_returns_mapped_results(self, api_client, admin_headers, settings):
+        settings.YOUTUBE_API_KEY = "test-key"
+        payload = {
+            "items": [
+                {
+                    "id": {"videoId": "abc123"},
+                    "snippet": {
+                        "title": "Circuits Lecture",
+                        "channelTitle": "EACSC",
+                        "thumbnails": {
+                            "medium": {"url": "https://img.youtube.com/vi/abc123/mq.jpg"}
+                        },
+                    },
+                },
+                {"id": {}, "snippet": {}},  # skipped: no videoId
+            ]
+        }
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.return_value = _mock_response(payload)
+            response = api_client.get(
+                YOUTUBE_URL, {"q": "circuits"}, **admin_headers
+            )
+        assert response.status_code == status.HTTP_200_OK
+        results = env(response)["data"]["results"]
+        assert len(results) == 1
+        assert results[0]["title"] == "Circuits Lecture"
+        assert results[0]["author"] == "EACSC"
+        assert results[0]["url"] == "https://www.youtube.com/watch?v=abc123"
+        assert results[0]["thumbnail"].endswith("mq.jpg")
+
+        call = mock_get.call_args
+        assert call.kwargs["params"]["key"] == "test-key"
+        assert call.kwargs["params"]["videoEmbeddable"] == "true"
+        assert call.kwargs["params"]["q"] == "circuits"
+
+    def test_upstream_error(self, api_client, admin_headers, settings):
+        settings.YOUTUBE_API_KEY = "test-key"
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.return_value = _mock_response({}, status_code=403)
+            response = api_client.get(
+                YOUTUBE_URL, {"q": "x"}, **admin_headers
+            )
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+
+
+class TestGoogleBooksSearch:
+    def test_requires_query(self, api_client, admin_headers):
+        response = api_client.get(BOOKS_URL_FETCH, **admin_headers)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_returns_mapped_results(self, api_client, admin_headers, settings):
+        settings.GOOGLE_BOOKS_API_KEY = ""
+        payload = {
+            "items": [
+                {
+                    "id": "vol1",
+                    "volumeInfo": {
+                        "title": "Engineering Mathematics",
+                        "authors": ["Smith", "Jones"],
+                        "description": "A textbook",
+                        "imageLinks": {"thumbnail": "https://books.google.com/t.jpg"},
+                        "previewLink": "https://books.google.com/preview",
+                    },
+                }
+            ]
+        }
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.return_value = _mock_response(payload)
+            response = api_client.get(
+                BOOKS_URL_FETCH, {"q": "engineering math"}, **admin_headers
+            )
+        assert response.status_code == status.HTTP_200_OK
+        results = env(response)["data"]["results"]
+        assert len(results) == 1
+        assert results[0]["title"] == "Engineering Mathematics"
+        assert results[0]["author"] == "Smith, Jones"
+        assert results[0]["url"] == "https://books.google.com/preview"
+        call = mock_get.call_args
+        assert "key" not in call.kwargs["params"]
+
+    def test_uses_api_key_when_set(self, api_client, admin_headers, settings):
+        settings.GOOGLE_BOOKS_API_KEY = "books-key"
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.return_value = _mock_response({"items": []})
+            api_client.get(BOOKS_URL_FETCH, {"q": "x"}, **admin_headers)
+        assert mock_get.call_args.kwargs["params"]["key"] == "books-key"
+
+
+class TestFetchPermissions:
+    def test_anonymous_cannot_search(self, api_client):
+        response = api_client.get(YOUTUBE_URL, {"q": "x"})
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        response = api_client.get(BOOKS_URL_FETCH, {"q": "x"})
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED

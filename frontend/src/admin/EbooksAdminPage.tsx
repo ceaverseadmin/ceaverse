@@ -11,10 +11,12 @@ import {
   deleteBook,
   fetchBookCategoriesAdmin,
   fetchBooksAdmin,
+  fetchBooksResults,
+  fetchYoutubeResults,
   updateBook,
 } from '../lib/adminServices'
 import { apiErrorMessage } from '../lib/api'
-import type { Book } from '../lib/types'
+import type { Book, BookSearchResult, YoutubeSearchResult } from '../lib/types'
 
 const yearLevels = ['1st', '2nd', '3rd', '4th', '5th']
 const courses = ['BSCpE', 'BSCE', 'BSARCHI', 'BSECE']
@@ -462,6 +464,16 @@ function BookForm({
   const [file, setFile] = useState<File | null>(null)
   const [fetchingMeta, setFetchingMeta] = useState(false)
   const lastMetaUrl = useRef('')
+  const [importSource, setImportSource] = useState<'youtube' | 'books' | null>(
+    null,
+  )
+  const [importQuery, setImportQuery] = useState('')
+  const [importResults, setImportResults] = useState<
+    (YoutubeSearchResult | BookSearchResult)[]
+  >([])
+  const [importLoading, setImportLoading] = useState(false)
+  const [importError, setImportError] = useState('')
+  const [importSearched, setImportSearched] = useState(false)
 
   const isYoutube = form.category.trim().toLowerCase() === 'youtube'
   const fileRequired = !book && !isYoutube && !form.url.trim()
@@ -482,19 +494,8 @@ function BookForm({
           title: prev.title || meta.title || '',
           author: prev.author || meta.author || '',
         }))
-        if (meta.thumbnailUrl && !cover && !book?.cover) {
-          try {
-            const res = await fetch(meta.thumbnailUrl)
-            if (res.ok) {
-              const blob = await res.blob()
-              const thumb = new File([blob], 'cover.jpg', {
-                type: blob.type || 'image/jpeg',
-              })
-              if (!cancelled) setCover(thumb)
-            }
-          } catch {
-            // Thumbnail fetch is best-effort.
-          }
+        if (meta.thumbnailUrl) {
+          void applyThumbnail(meta.thumbnailUrl)
         }
       } finally {
         if (!cancelled) setFetchingMeta(false)
@@ -504,10 +505,59 @@ function BookForm({
       cancelled = true
       clearTimeout(timer)
     }
-  }, [form.url, embed, cover, book?.cover])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.url, embed])
 
   const update = (key: string, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))
+
+  async function applyThumbnail(thumbnailUrl: string) {
+    if (cover || book?.cover) return
+    try {
+      const res = await fetch(thumbnailUrl)
+      if (!res.ok) return
+      const blob = await res.blob()
+      setCover(
+        new File([blob], 'cover.jpg', { type: blob.type || 'image/jpeg' }),
+      )
+    } catch {
+      // Thumbnail fetch is best-effort.
+    }
+  }
+
+  const handleImportSearch = async () => {
+    const q = importQuery.trim()
+    if (!q || !importSource) return
+    setImportLoading(true)
+    setImportError('')
+    setImportSearched(true)
+    try {
+      const results =
+        importSource === 'youtube'
+          ? await fetchYoutubeResults(q)
+          : await fetchBooksResults(q)
+      setImportResults(results)
+    } catch (err) {
+      setImportResults([])
+      setImportError(apiErrorMessage(err))
+    } finally {
+      setImportLoading(false)
+    }
+  }
+
+  const applyImportResult = (
+    result: YoutubeSearchResult | BookSearchResult,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      title: result.title || prev.title,
+      author: result.author || prev.author,
+      url: result.url || prev.url,
+      description:
+        ('description' in result ? result.description : '') || prev.description,
+    }))
+    if (result.thumbnail) void applyThumbnail(result.thumbnail)
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -528,6 +578,103 @@ function BookForm({
         <p className="mb-4 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
           Could not save. {error}
         </p>
+      )}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-slate-500">Quick import:</span>
+        {(['youtube', 'books'] as const).map((source) => (
+          <button
+            key={source}
+            type="button"
+            onClick={() => {
+              setImportSource(importSource === source ? null : source)
+              setImportResults([])
+              setImportSearched(false)
+              setImportError('')
+            }}
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+              importSource === source
+                ? 'bg-brand-600 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            {source === 'youtube' ? 'YouTube' : 'Google Books'}
+          </button>
+        ))}
+      </div>
+      {importSource && (
+        <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="flex gap-2">
+            <input
+              type="search"
+              value={importQuery}
+              onChange={(e) => setImportQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void handleImportSearch()
+                }
+              }}
+              placeholder={
+                importSource === 'youtube'
+                  ? 'Search YouTube videos…'
+                  : 'Search books…'
+              }
+              className={`${inputClass} flex-1`}
+            />
+            <button
+              type="button"
+              onClick={() => void handleImportSearch()}
+              disabled={importLoading || !importQuery.trim()}
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-60"
+            >
+              {importLoading ? 'Searching…' : 'Search'}
+            </button>
+          </div>
+          {importError && (
+            <p className="mt-2 text-xs text-brand-700">{importError}</p>
+          )}
+          {importSearched && !importLoading && importResults.length === 0 && (
+            <p className="mt-2 text-xs text-slate-500">
+              No results found. Try a different query.
+            </p>
+          )}
+          {importResults.length > 0 && (
+            <ul className="mt-3 max-h-64 divide-y divide-slate-200 overflow-y-auto rounded-md bg-white">
+              {importResults.map((result) => (
+                <li
+                  key={result.id}
+                  className="flex items-center gap-3 px-3 py-2"
+                >
+                  {result.thumbnail ? (
+                    <img
+                      src={result.thumbnail}
+                      alt=""
+                      loading="lazy"
+                      className="h-12 w-16 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="h-12 w-16 shrink-0 rounded bg-slate-200" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {result.title}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {result.author || 'Unknown author'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => applyImportResult(result)}
+                    className="shrink-0 rounded-md bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                  >
+                    Use
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
         <input

@@ -233,6 +233,9 @@ EMAIL_USE_TLS = env("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@ceaverse.com")
 # Brevo transactional API key, used by common.backends.BrevoEmailBackend.
 BREVO_API_KEY = env("BREVO_API_KEY", default="")
+# External resource APIs for the library "search & import" feature.
+YOUTUBE_API_KEY = env("YOUTUBE_API_KEY", default="")
+GOOGLE_BOOKS_API_KEY = env("GOOGLE_BOOKS_API_KEY", default="")
 
 # ---------------------------------------------------------------------------
 # Logging

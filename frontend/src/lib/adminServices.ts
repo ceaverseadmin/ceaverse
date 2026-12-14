@@ -4,12 +4,14 @@ import type {
   AdminSubOrganization,
   ApiEnvelope,
   Book,
+  BookSearchResult,
   Building,
   BuildingDetail,
   DownloadableLink,
   Paginated,
   RoomLocation,
   ServiceCard,
+  YoutubeSearchResult,
 } from './types'
 
 // ---------------------------------------------------------------------------
@@ -316,6 +318,30 @@ export async function updateBook(id: string, payload: FormData): Promise<Book> {
 
 export async function deleteBook(id: string): Promise<void> {
   await api.delete(`/ebooks/admin/books/${id}/`)
+}
+
+export interface FetchResults<T> {
+  results: T[]
+}
+
+export async function fetchYoutubeResults(
+  query: string,
+): Promise<YoutubeSearchResult[]> {
+  const { data } = await api.get<ApiEnvelope<FetchResults<YoutubeSearchResult>>>(
+    '/ebooks/admin/fetch/youtube/',
+    { params: { q: query } },
+  )
+  return unwrap(data).results
+}
+
+export async function fetchBooksResults(
+  query: string,
+): Promise<BookSearchResult[]> {
+  const { data } = await api.get<ApiEnvelope<FetchResults<BookSearchResult>>>(
+    '/ebooks/admin/fetch/books/',
+    { params: { q: query } },
+  )
+  return unwrap(data).results
 }
 
 // ---------------------------------------------------------------------------

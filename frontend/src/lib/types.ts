@@ -130,6 +130,23 @@ export interface BookFilters {
   page?: number
 }
 
+export interface YoutubeSearchResult {
+  id: string
+  title: string
+  author: string
+  thumbnail: string
+  url: string
+}
+
+export interface BookSearchResult {
+  id: string
+  title: string
+  author: string
+  description: string
+  thumbnail: string
+  url: string
+}
+
 // ---------------------------------------------------------------------------
 // Lost & Found
 // ---------------------------------------------------------------------------
