@@ -757,7 +757,7 @@ function BookForm({
             placeholder={
               isYoutube
                 ? 'YouTube / external URL (required)'
-                : 'External URL — video links embed (YouTube, Vimeo, TikTok, Facebook, Dailymotion)'
+                : 'External URL — embeds: YouTube, Vimeo, TikTok, Facebook, Dailymotion, Google Drive/Docs'
             }
             required={isYoutube}
             value={form.url}

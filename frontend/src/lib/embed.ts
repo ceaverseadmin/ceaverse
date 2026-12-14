@@ -1,5 +1,11 @@
 export interface EmbedInfo {
-  provider: 'youtube' | 'vimeo' | 'tiktok' | 'dailymotion' | 'facebook'
+  provider:
+    | 'youtube'
+    | 'vimeo'
+    | 'tiktok'
+    | 'dailymotion'
+    | 'facebook'
+    | 'gdrive'
   providerLabel: string
   embedUrl: string
   thumbnailUrl?: string
@@ -162,6 +168,43 @@ export function getEmbedInfo(rawUrl: string | null | undefined): EmbedInfo | nul
         provider: 'facebook',
         providerLabel: 'Facebook',
         embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(rawUrl.trim())}`,
+      }
+    }
+  }
+
+  // Google Drive files — /file/d/{id}/..., /open?id={id}, /uc?id={id}
+  if (host === 'drive.google.com') {
+    const fileMatch = url.pathname.match(/\/file\/d\/([\w-]+)/)
+    const idParam = url.searchParams.get('id')
+    const fileId = fileMatch?.[1] ?? idParam
+    if (fileId) {
+      return {
+        provider: 'gdrive',
+        providerLabel: 'Google Drive',
+        embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+        thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`,
+      }
+    }
+  }
+
+  // Google Docs editors — document/spreadsheets/presentation
+  if (host === 'docs.google.com') {
+    const docMatch = url.pathname.match(
+      /\/(document|spreadsheets|presentation)\/d\/([\w-]+)/,
+    )
+    if (docMatch) {
+      const [, kind, id] = docMatch
+      const previewPath = kind === 'presentation' ? 'embed' : 'preview'
+      const label =
+        kind === 'document'
+          ? 'Google Docs'
+          : kind === 'spreadsheets'
+            ? 'Google Sheets'
+            : 'Google Slides'
+      return {
+        provider: 'gdrive',
+        providerLabel: label,
+        embedUrl: `https://docs.google.com/${kind}/d/${id}/${previewPath}`,
       }
     }
   }
