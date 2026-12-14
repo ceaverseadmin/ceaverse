@@ -203,6 +203,7 @@ export default function EbooksAdminPage() {
                 form,
               })
             }
+            saving={saveMutation.isPending}
             error={
               saveMutation.isError ? apiErrorMessage(saveMutation.error) : ''
             }
@@ -435,12 +436,14 @@ function BookForm({
   categoryOptions,
   onSubmit,
   onCancel,
+  saving,
   error,
 }: {
   book: Book | null
   categoryOptions: CategoryOption[]
   onSubmit: (form: FormData) => void
   onCancel: () => void
+  saving: boolean
   error: string
 }) {
   const [form, setForm] = useState({
@@ -508,6 +511,7 @@ function BookForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (saving) return
     const fd = new FormData()
     Object.entries(form).forEach(([key, value]) => {
       if (key === 'pages' && value === '') return
@@ -664,14 +668,25 @@ function BookForm({
       <div className="mt-6 flex gap-3">
         <button
           type="submit"
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          disabled={saving}
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {book ? 'Save changes' : 'Add material'}
+          {saving ? (
+            <span className="inline-flex items-center gap-2">
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              Saving…
+            </span>
+          ) : book ? (
+            'Save changes'
+          ) : (
+            'Add material'
+          )}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          disabled={saving}
+          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
         >
           Cancel
         </button>
