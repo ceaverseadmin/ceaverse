@@ -4,10 +4,12 @@ The public content endpoint is open to everyone; content administration is
 restricted to staff roles via the section and list viewsets.
 """
 import logging
+from urllib.parse import urlparse
 
 from accounts.permissions import IsAdminOrHigher
 from django.conf import settings
 from django.core.mail import send_mail
+from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny
@@ -161,13 +163,40 @@ class FeedbackView(APIView):
             )
 
         sender_name = serializer.validated_data.get("name", "").strip()
-        attribution = f"\n\n— {sender_name}" if sender_name else ""
+        sender_label = f"— {sender_name}" if sender_name else "Anonymous"
+
+        frontend_url = getattr(settings, "FRONTEND_URL", "") or ""
+        sent_via = urlparse(frontend_url).netloc or "CEAVERSE portal"
+        sent_at = timezone.localtime().strftime("%B %d, %Y at %H:%M")
+        body = (
+            "+------------------------------------------------------+\n"
+            "|  CEAVERSE PORTAL — NEW FEEDBACK                      |\n"
+            "|  Engineering & Architecture Student Council          |\n"
+            "+------------------------------------------------------+\n"
+            "\n"
+            f"Organization : {org.name}\n"
+            f"Sent via     : {sent_via}\n"
+            f"Date         : {sent_at}\n"
+            "\n"
+            "--------------------------------------------------------\n"
+            "\n"
+            f"{serializer.validated_data['message']}\n"
+            "\n"
+            "--------------------------------------------------------\n"
+            "\n"
+            f"{sender_label}\n"
+            "\n"
+            "This message was sent anonymously through the CEAVERSE\n"
+            "portal feedback system. Replies to this email will not\n"
+            "reach the sender.\n"
+            "\n"
+            "--------------------------------------------------------\n"
+            "CEAVERSE • Engineering & Architecture Student Council\n"
+        )
         try:
             send_mail(
-                f"Anonymous feedback for {org.name} — CEAVERSE",
-                "A visitor submitted the following anonymous feedback "
-                f"for {org.name} via the CEAVERSE portal.\n\n"
-                f"{serializer.validated_data['message']}{attribution}\n",
+                f"[{org.name}] New feedback via CEAVERSE",
+                body,
                 settings.DEFAULT_FROM_EMAIL,
                 [org.email],
                 fail_silently=False,

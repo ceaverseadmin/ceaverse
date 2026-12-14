@@ -365,7 +365,10 @@ class TestFeedback:
         sent = mail.outbox[0]
         assert sent.to == ["icep@example.com"]
         assert "ICpEP" in sent.subject
+        assert sent.subject.startswith("[")
         assert "Great work this semester!" in sent.body
+        assert "CEAVERSE PORTAL" in sent.body
+        assert "Anonymous" in sent.body
         assert sent.reply_to == []
 
     def test_includes_optional_sender_name(self, api_client):
