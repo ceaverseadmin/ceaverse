@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { AdminTablePageSkeleton } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
 import { Modal } from '../components/Modal'
 import { categoryLabel, mergeCategoryOptions, type CategoryOption } from '../lib/format'
-import { getEmbedInfo } from '../lib/embed'
+import { fetchEmbedMetadata, getEmbedInfo } from '../lib/embed'
 import {
   createBook,
   deleteBook,
@@ -454,10 +454,51 @@ function BookForm({
   })
   const [cover, setCover] = useState<File | null>(null)
   const [file, setFile] = useState<File | null>(null)
+  const [fetchingMeta, setFetchingMeta] = useState(false)
+  const lastMetaUrl = useRef('')
 
   const isYoutube = form.category.trim().toLowerCase() === 'youtube'
   const fileRequired = !book && !isYoutube && !form.url.trim()
-  const embed = getEmbedInfo(form.url)
+  const embed = useMemo(() => getEmbedInfo(form.url), [form.url])
+
+  useEffect(() => {
+    const url = form.url.trim()
+    if (!url || !embed || lastMetaUrl.current === url) return
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      lastMetaUrl.current = url
+      setFetchingMeta(true)
+      try {
+        const meta = await fetchEmbedMetadata(url)
+        if (cancelled || !meta) return
+        setForm((prev) => ({
+          ...prev,
+          title: prev.title || meta.title || '',
+          author: prev.author || meta.author || '',
+        }))
+        if (meta.thumbnailUrl && !cover && !book?.cover) {
+          try {
+            const res = await fetch(meta.thumbnailUrl)
+            if (res.ok) {
+              const blob = await res.blob()
+              const thumb = new File([blob], 'cover.jpg', {
+                type: blob.type || 'image/jpeg',
+              })
+              if (!cancelled) setCover(thumb)
+            }
+          } catch {
+            // Thumbnail fetch is best-effort.
+          }
+        }
+      } finally {
+        if (!cancelled) setFetchingMeta(false)
+      }
+    }, 700)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [form.url, embed, cover, book?.cover])
 
   const update = (key: string, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -569,7 +610,12 @@ function BookForm({
             onChange={(e) => update('url', e.target.value)}
             className={`${inputClass} w-full`}
           />
-          {embed ? (
+          {fetchingMeta ? (
+            <p className="mt-1.5 flex items-center gap-2 text-xs text-brand-600">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-brand-500" />
+              Fetching details from {embed?.providerLabel ?? 'the link'}…
+            </p>
+          ) : embed ? (
             <p className="mt-1.5 flex items-center gap-2 text-xs text-emerald-700">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
               Embeddable video detected: {embed.providerLabel} — a player preview

@@ -31,6 +31,75 @@ function youtubeEmbedId(url: URL): string | null {
   return null
 }
 
+export interface EmbedMetadata {
+  title?: string
+  author?: string
+  thumbnailUrl?: string
+}
+
+function oembedEndpoint(info: EmbedInfo, rawUrl: string): string | null {
+  const encoded = encodeURIComponent(rawUrl.trim())
+  switch (info.provider) {
+    case 'youtube':
+      return `https://www.youtube.com/oembed?url=${encoded}&format=json`
+    case 'vimeo':
+      return `https://vimeo.com/api/oembed.json?url=${encoded}`
+    case 'tiktok':
+      return `https://www.tiktok.com/oembed?url=${encoded}`
+    case 'dailymotion':
+      return `https://www.dailymotion.com/services/oembed?url=${encoded}&format=json`
+    default:
+      return null
+  }
+}
+
+async function fetchJson(url: string): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return null
+    return (await res.json()) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+function mapOembedResponse(data: Record<string, unknown>): EmbedMetadata | null {
+  const title = typeof data.title === 'string' ? data.title : undefined
+  const author =
+    typeof data.author_name === 'string'
+      ? data.author_name
+      : typeof data.author === 'string'
+        ? data.author
+        : undefined
+  const thumbnailUrl =
+    typeof data.thumbnail_url === 'string' ? data.thumbnail_url : undefined
+  if (!title && !author && !thumbnailUrl) return null
+  return { title, author, thumbnailUrl }
+}
+
+export async function fetchEmbedMetadata(
+  rawUrl: string,
+): Promise<EmbedMetadata | null> {
+  const info = getEmbedInfo(rawUrl)
+  if (!info) return null
+
+  const endpoint = oembedEndpoint(info, rawUrl)
+  if (endpoint) {
+    const data = await fetchJson(endpoint)
+    if (data) {
+      const mapped = mapOembedResponse(data)
+      if (mapped) return mapped
+    }
+  }
+
+  // Generic oEmbed fallback (covers providers without a dedicated endpoint
+  // and Facebook, which has no public oEmbed).
+  const fallback = await fetchJson(
+    `https://noembed.com/embed?url=${encodeURIComponent(rawUrl.trim())}`,
+  )
+  return fallback ? mapOembedResponse(fallback) : null
+}
+
 export function getEmbedInfo(rawUrl: string | null | undefined): EmbedInfo | null {
   if (!rawUrl) return null
   const url = parseUrl(rawUrl.trim())
