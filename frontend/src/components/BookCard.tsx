@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Book } from '../lib/types'
 import { categoryLabel } from '../lib/format'
 import { getEmbedInfo } from '../lib/embed'
+import PdfCoverThumb from './PdfCoverThumb'
 
 export default function BookCard({ book }: { book: Book }) {
   const embed = getEmbedInfo(book.url)
@@ -21,6 +22,8 @@ export default function BookCard({ book }: { book: Book }) {
             alt={book.title}
             className="h-full w-full rounded object-cover transition-transform duration-300 group-hover:scale-[1.04]"
           />
+        ) : book.file ? (
+          <PdfCoverThumb url={book.file} title={book.title} width={280} />
         ) : (
           <span className="text-5xl font-bold text-brand-200 transition group-hover:text-brand-300">
             {book.title.charAt(0).toUpperCase()}

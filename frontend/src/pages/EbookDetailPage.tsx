@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorState } from '../components/Feedback'
+import PdfCoverThumb from '../components/PdfCoverThumb'
 import PdfPreview from '../components/PdfPreview'
 import { BookDetailSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
@@ -40,6 +41,8 @@ export default function EbookDetailPage() {
                 alt={data.title}
                 className="h-full w-full rounded-2xl object-cover"
               />
+            ) : data.file ? (
+              <PdfCoverThumb url={data.file} title={data.title} width={380} />
             ) : (
               <span className="text-7xl font-bold text-brand-200">
                 {data.title.charAt(0).toUpperCase()}
