@@ -13,6 +13,7 @@ import {
   fetchBooksAdmin,
   updateBook,
 } from '../lib/adminServices'
+import { apiErrorMessage } from '../lib/api'
 import type { Book } from '../lib/types'
 
 const yearLevels = ['1st', '2nd', '3rd', '4th', '5th']
@@ -202,7 +203,9 @@ export default function EbooksAdminPage() {
                 form,
               })
             }
-            error={saveMutation.isError}
+            error={
+              saveMutation.isError ? apiErrorMessage(saveMutation.error) : ''
+            }
           />
         </Modal>
       )}
@@ -438,7 +441,7 @@ function BookForm({
   categoryOptions: CategoryOption[]
   onSubmit: (form: FormData) => void
   onCancel: () => void
-  error: boolean
+  error: string
 }) {
   const [form, setForm] = useState({
     title: book?.title ?? '',
@@ -519,7 +522,7 @@ function BookForm({
     <form onSubmit={handleSubmit}>
       {error && (
         <p className="mb-4 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
-          Could not save. Check the required fields and that the PDF file is valid.
+          Could not save. {error}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-3">

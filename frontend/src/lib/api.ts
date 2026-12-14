@@ -160,3 +160,26 @@ function reject(error: unknown): Promise<never> {
 export function unwrap<T>(envelope: ApiEnvelope<T>): T {
   return envelope.data
 }
+
+/**
+ * Flatten an API error envelope into a single human-readable message.
+ * Prefers field-level `errors` details over the generic `message`.
+ */
+export function apiErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const envelope = error.response?.data as ApiEnvelope<unknown> | undefined
+    if (envelope?.errors) {
+      const parts = Object.entries(envelope.errors).flatMap(([field, msgs]) =>
+        msgs.map((msg) =>
+          field === 'non_field_errors' ? msg : `${field}: ${msg}`,
+        ),
+      )
+      if (parts.length) return parts.join(' ')
+    }
+    if (envelope?.message) return envelope.message
+    if (error.response?.status === 400) {
+      return 'The server rejected the submitted data. Check the fields and try again.'
+    }
+  }
+  return error instanceof Error ? error.message : 'Something went wrong.'
+}
