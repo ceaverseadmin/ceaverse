@@ -162,6 +162,8 @@ function BuildingForm({
     is_active: building?.is_active ?? true,
   })
   const [image, setImage] = useState<File | null>(null)
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([])
+  const [removedIds, setRemovedIds] = useState<Set<string>>(new Set())
 
   const mutation = useMutation({
     mutationFn: (payload: FormData) =>
@@ -182,6 +184,8 @@ function BuildingForm({
     const fd = new FormData()
     Object.entries(form).forEach(([key, value]) => fd.append(key, String(value)))
     if (image) fd.append('image', image)
+    galleryFiles.forEach((file) => fd.append('gallery_images', file))
+    removedIds.forEach((id) => fd.append('delete_image_ids', id))
     mutation.mutate(fd)
   }
 
@@ -242,14 +246,93 @@ function BuildingForm({
           />
         </div>
         <div className="sm:col-span-2">
-          <label className="block text-sm font-medium text-slate-700">Image</label>
+          <label className="block text-sm font-medium text-slate-700">
+            Cover image
+          </label>
           <input
             type="file"
             accept="image/*"
             onChange={(e) => setImage(e.target.files?.[0] ?? null)}
             className={`${inputClass} w-full`}
           />
+          <p className="mt-1 text-xs text-slate-500">
+            Shown first in the photo gallery on the Navigate page.
+          </p>
         </div>
+        <div className="sm:col-span-2">
+          <label className="block text-sm font-medium text-slate-700">
+            Additional photos
+          </label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) =>
+              setGalleryFiles(Array.from(e.target.files ?? []))
+            }
+            className={`${inputClass} w-full`}
+          />
+          {galleryFiles.length > 0 && (
+            <p className="mt-1 text-xs text-slate-500">
+              {galleryFiles.length} new photo
+              {galleryFiles.length === 1 ? '' : 's'} will be added.
+            </p>
+          )}
+        </div>
+        {building &&
+          (building.images ?? []).filter((entry) => entry.id !== null).length >
+            0 && (
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-sm font-medium text-slate-700">
+                Current gallery photos
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(building.images ?? [])
+                  .filter((entry) => entry.id !== null)
+                  .map((entry) => {
+                    const removed = removedIds.has(entry.id as string)
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        title={removed ? 'Click to keep' : 'Click to remove'}
+                        onClick={() =>
+                          setRemovedIds((prev) => {
+                            const next = new Set(prev)
+                            if (next.has(entry.id as string))
+                              next.delete(entry.id as string)
+                            else next.add(entry.id as string)
+                            return next
+                          })
+                        }
+                        className={`relative h-16 w-16 overflow-hidden rounded-lg ring-2 transition ${
+                          removed
+                            ? 'opacity-40 ring-brand-500'
+                            : 'ring-transparent hover:ring-slate-300'
+                        }`}
+                      >
+                        <img
+                          src={entry.image}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                        {removed && (
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-semibold text-white">
+                            Remove
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+              </div>
+              {removedIds.size > 0 && (
+                <p className="mt-1 text-xs text-brand-600">
+                  {removedIds.size} photo
+                  {removedIds.size === 1 ? '' : 's'} will be deleted on save.
+                </p>
+              )}
+            </div>
+          )}
       </div>
       <div className="mt-4 flex gap-3">
         <button

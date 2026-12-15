@@ -1,11 +1,13 @@
 """Tests for the floor plans module."""
+import io
 import json
 import re
 
 import pytest
 from accounts.tests.factories import PASSWORD, AdminFactory, UserFactory
 from django.core.files.uploadedfile import SimpleUploadedFile
-from floorplans.models import Building, FloorPlan
+from floorplans.models import Building, BuildingImage, FloorPlan
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -13,6 +15,19 @@ BUILDINGS_URL = "/api/floorplans/buildings/"
 FLOOR_PLANS_URL = "/api/floorplans/floor-plans/"
 
 PDF_MINIMAL = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
+
+
+def _make_png_bytes():
+    buffer = io.BytesIO()
+    Image.new("RGB", (1, 1), (30, 60, 200)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+PNG_BYTES = _make_png_bytes()
+
+
+def make_image(name="photo.png"):
+    return SimpleUploadedFile(name, PNG_BYTES, content_type="image/png")
 
 LOGIN_URL = "/api/auth/login/"
 
@@ -110,6 +125,47 @@ class TestBuildings:
         headers = auth_headers(api_client, officer)
         response = api_client.post(BUILDINGS_URL, make_building(), format="json", **headers)
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_create_with_gallery_images(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        payload = make_building()
+        payload["image"] = make_image("cover.png")
+        payload["gallery_images"] = [
+            make_image(f"g{i}.png") for i in range(2)
+        ]
+        response = api_client.post(BUILDINGS_URL, payload, format="multipart", **headers)
+        assert response.status_code == status.HTTP_201_CREATED
+        data = env(response)["data"]
+        assert len(data["images"]) == 3
+        assert data["images"][0]["id"] is None
+        assert BuildingImage.objects.count() == 2
+
+    def test_update_appends_and_deletes_gallery_images(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        building = Building.objects.create(**make_building())
+        first = BuildingImage.objects.create(
+            building=building, image=make_image("a.png")
+        )
+        second = BuildingImage.objects.create(
+            building=building, image=make_image("b.png")
+        )
+        response = api_client.patch(
+            f"{BUILDINGS_URL}{building.id}/",
+            {
+                "gallery_images": make_image("c.png"),
+                "delete_image_ids": [str(first.id), "not-a-uuid"],
+            },
+            format="multipart",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+        remaining = set(
+            BuildingImage.objects.filter(building=building).values_list("id", flat=True)
+        )
+        assert len(remaining) == 2
+        assert first.id not in remaining
+        assert second.id in remaining
+        assert len(env(response)["data"]["images"]) == 2
 
 
 # ---------------------------------------------------------------------------

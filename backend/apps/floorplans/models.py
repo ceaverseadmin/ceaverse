@@ -31,6 +31,27 @@ class Building(models.Model):
         return f"{self.code} · {self.name}" if self.code else self.name
 
 
+class BuildingImage(models.Model):
+    """An additional photo in a building's gallery."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    building = models.ForeignKey(
+        Building, on_delete=models.CASCADE, related_name="gallery_images"
+    )
+    image = models.ImageField(
+        upload_to=UploadToPath("floorplans/buildings/gallery"),
+        validators=[validate_image],
+    )
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
+
+    def __str__(self):
+        return f"{self.building_id} · image {self.order}"
+
+
 class FloorPlan(models.Model):
     """A floor-level PDF plan belonging to a building."""
 

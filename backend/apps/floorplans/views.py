@@ -25,7 +25,11 @@ class BuildingViewSet(viewsets.ModelViewSet):
         return BuildingSerializer
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = (
+            super()
+            .get_queryset()
+            .prefetch_related("gallery_images")
+        )
         user = self.request.user
         if not (user and user.is_authenticated and user.is_administrator):
             queryset = queryset.filter(is_active=True)

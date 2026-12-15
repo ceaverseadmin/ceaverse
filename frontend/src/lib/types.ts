@@ -210,12 +210,18 @@ export interface FloorPlan {
   order: number
 }
 
+export interface BuildingImage {
+  id: string | null
+  image: string
+}
+
 export interface Building {
   id: string
   name: string
   code: string
   description: string
   image: string | null
+  images: BuildingImage[]
   order: number
   is_active: boolean
 }
