@@ -373,7 +373,7 @@ function BuildingForm({
             {galleryFiles.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
-                className="relative h-16 w-16 overflow-hidden rounded-lg ring-2 ring-dashed ring-slate-300"
+                className="group relative h-16 w-16 overflow-hidden rounded-lg ring-2 ring-dashed ring-slate-300"
               >
                 <img
                   src={URL.createObjectURL(file)}
@@ -383,6 +383,18 @@ function BuildingForm({
                 <span className="absolute bottom-0 left-0 rounded-tr-lg bg-slate-600 px-1 text-[9px] font-semibold text-white">
                   New
                 </span>
+                <button
+                  type="button"
+                  aria-label="Remove photo"
+                  onClick={() =>
+                    setGalleryFiles((prev) =>
+                      prev.filter((_, i) => i !== index),
+                    )
+                  }
+                  className="absolute top-0.5 right-0.5 hidden rounded-full bg-black/60 p-0.5 text-white group-hover:block"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </div>
             ))}
           </div>

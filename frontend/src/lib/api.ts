@@ -166,17 +166,23 @@ export function unwrap<T>(envelope: ApiEnvelope<T>): T {
  * Prefers field-level `errors` details over the generic `message`.
  */
 export function apiErrorMessage(error: unknown): string {
+  const flatten = (value: unknown): string[] => {
+    if (Array.isArray(value)) return value.flatMap(flatten)
+    if (value !== null && typeof value === 'object')
+      return Object.values(value).flatMap(flatten)
+    return [String(value)]
+  }
+
   if (axios.isAxiosError(error)) {
     const envelope = error.response?.data as ApiEnvelope<unknown> | undefined
     if (envelope?.errors) {
-      const parts = Object.entries(envelope.errors).flatMap(([field, msgs]) => {
-        const list = Array.isArray(msgs) ? msgs : [msgs]
-        return list.map((msg) =>
+      const parts = Object.entries(envelope.errors).flatMap(([field, msgs]) =>
+        flatten(msgs).map((msg) =>
           field === 'non_field_errors' || field === 'detail'
-            ? String(msg)
+            ? msg
             : `${field}: ${msg}`,
-        )
-      })
+        ),
+      )
       if (parts.length) return parts.join(' ')
     }
     if (envelope?.message) return envelope.message
