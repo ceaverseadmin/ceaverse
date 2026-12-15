@@ -27,7 +27,7 @@ export default function DashboardPage() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
       <p className="mt-1 text-slate-500">Overview of portal activity.</p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {statCards.map((card) => {
           const Icon = card.icon
           return (
