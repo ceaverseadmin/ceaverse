@@ -6,7 +6,17 @@ executables or spoofed extensions.
 import filetype
 from django.core.exceptions import ValidationError
 
-IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+IMAGE_EXTENSIONS = {
+    "png",
+    "apng",
+    "jpg",
+    "jpeg",
+    "gif",
+    "webp",
+    "avif",
+    "bmp",
+    "ico",
+}
 PDF_EXTENSIONS = {"pdf"}
 
 IMAGE_MAX_SIZE_MB = 5
