@@ -4,6 +4,7 @@ import { AdminTableSkeleton } from '../../components/AdminSkeletons'
 import { ErrorState } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { Skeleton, SkeletonStatus } from '../../components/Skeleton'
+import { apiErrorMessage } from '../../lib/api'
 import {
   createBuilding,
   deleteBuilding,
@@ -193,7 +194,7 @@ function BuildingForm({
     <form onSubmit={handleSubmit}>
       {mutation.isError && (
         <p className="mb-4 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
-          Could not save.
+          {apiErrorMessage(mutation.error)}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
