@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { AdminTableSkeleton } from '../../components/AdminSkeletons'
 import { ErrorState } from '../../components/Feedback'
@@ -164,7 +165,11 @@ function BuildingForm({
   })
   const [image, setImage] = useState<File | null>(null)
   const [galleryFiles, setGalleryFiles] = useState<File[]>([])
-  const [removedIds, setRemovedIds] = useState<Set<string>>(new Set())
+  const existingGallery = (building?.images ?? []).filter(
+    (entry) => entry.id !== null,
+  )
+  const [orderedGallery, setOrderedGallery] = useState(existingGallery)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
 
   const mutation = useMutation({
     mutationFn: (payload: FormData) =>
@@ -186,7 +191,18 @@ function BuildingForm({
     Object.entries(form).forEach(([key, value]) => fd.append(key, String(value)))
     if (image) fd.append('image', image)
     galleryFiles.forEach((file) => fd.append('gallery_images', file))
-    removedIds.forEach((id) => fd.append('delete_image_ids', id))
+    if (building) {
+      const keptIds = new Set(
+        orderedGallery.map((entry) => entry.id as string),
+      )
+      existingGallery.forEach((entry) => {
+        if (!keptIds.has(entry.id as string))
+          fd.append('delete_image_ids', entry.id as string)
+      })
+      orderedGallery.forEach((entry) =>
+        fd.append('image_order', entry.id as string),
+      )
+    }
     mutation.mutate(fd)
   }
 
@@ -280,60 +296,101 @@ function BuildingForm({
             </p>
           )}
         </div>
-        {building &&
-          (building.images ?? []).filter((entry) => entry.id !== null).length >
-            0 && (
-            <div className="sm:col-span-2">
-              <p className="mb-2 text-sm font-medium text-slate-700">
-                Current gallery photos
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {(building.images ?? [])
-                  .filter((entry) => entry.id !== null)
-                  .map((entry) => {
-                    const removed = removedIds.has(entry.id as string)
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        title={removed ? 'Click to keep' : 'Click to remove'}
-                        onClick={() =>
-                          setRemovedIds((prev) => {
-                            const next = new Set(prev)
-                            if (next.has(entry.id as string))
-                              next.delete(entry.id as string)
-                            else next.add(entry.id as string)
-                            return next
-                          })
-                        }
-                        className={`relative h-16 w-16 overflow-hidden rounded-lg ring-2 transition ${
-                          removed
-                            ? 'opacity-40 ring-brand-500'
-                            : 'ring-transparent hover:ring-slate-300'
-                        }`}
-                      >
-                        <img
-                          src={entry.image}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                        {removed && (
-                          <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-semibold text-white">
-                            Remove
-                          </span>
-                        )}
-                      </button>
-                    )
-                  })}
+        <div className="sm:col-span-2">
+          <p className="mb-2 text-sm font-medium text-slate-700">
+            Photos ·{' '}
+            {(building?.image || image
+              ? 1
+              : 0) +
+              orderedGallery.length +
+              galleryFiles.length}{' '}
+            total
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {(building?.image || image) && (
+              <div className="relative">
+                <img
+                  src={
+                    image
+                      ? URL.createObjectURL(image)
+                      : (building?.image ?? '')
+                  }
+                  alt="Cover"
+                  className="h-16 w-16 rounded-lg object-cover ring-2 ring-brand-500"
+                />
+                <span className="absolute bottom-0 left-0 rounded-tr-lg bg-brand-600 px-1 text-[9px] font-semibold text-white">
+                  Cover
+                </span>
               </div>
-              {removedIds.size > 0 && (
-                <p className="mt-1 text-xs text-brand-600">
-                  {removedIds.size} photo
-                  {removedIds.size === 1 ? '' : 's'} will be deleted on save.
-                </p>
-              )}
-            </div>
-          )}
+            )}
+            {orderedGallery.map((entry, index) => (
+              <div
+                key={entry.id}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  setDragIndex(index)
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (dragIndex === null || dragIndex === index) return
+                  setOrderedGallery((prev) => {
+                    const next = [...prev]
+                    const [moved] = next.splice(dragIndex, 1)
+                    next.splice(index, 0, moved)
+                    return next
+                  })
+                  setDragIndex(null)
+                }}
+                onDragEnd={() => setDragIndex(null)}
+                title="Drag to reorder"
+                className={`group relative h-16 w-16 cursor-grab overflow-hidden rounded-lg ring-2 transition active:cursor-grabbing ${
+                  dragIndex === index
+                    ? 'opacity-50 ring-brand-500'
+                    : 'ring-transparent hover:ring-slate-300'
+                }`}
+              >
+                <img
+                  src={entry.image}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  aria-label="Remove photo"
+                  onClick={() =>
+                    setOrderedGallery((prev) =>
+                      prev.filter((item) => item.id !== entry.id),
+                    )
+                  }
+                  className="absolute top-0.5 right-0.5 hidden rounded-full bg-black/60 p-0.5 text-white group-hover:block"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+            {galleryFiles.map((file, index) => (
+              <div
+                key={`${file.name}-${index}`}
+                className="relative h-16 w-16 overflow-hidden rounded-lg ring-2 ring-dashed ring-slate-300"
+              >
+                <img
+                  src={URL.createObjectURL(file)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute bottom-0 left-0 rounded-tr-lg bg-slate-600 px-1 text-[9px] font-semibold text-white">
+                  New
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Drag photos to reorder them. Hover a photo and click × to remove it.
+            New uploads appear last.
+          </p>
+        </div>
       </div>
       <div className="mt-4 flex gap-3">
         <button

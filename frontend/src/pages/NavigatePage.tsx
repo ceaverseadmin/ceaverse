@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Building2, FileText, Layers3, Search } from 'lucide-react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BuildingGallery } from '../components/BuildingGallery'
 import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
+import { Modal } from '../components/Modal'
 import PdfViewer from '../components/PdfViewer'
 import {
   FloorPlanPanelSkeleton,
@@ -11,6 +13,7 @@ import {
 } from '../components/PublicSkeletons'
 import { categoryLabel } from '../lib/format'
 import { fetchBuilding, fetchBuildings, fetchLocations } from '../lib/services'
+import type { RoomLocation } from '../lib/types'
 
 const ALL_BUILDINGS = 'all'
 
@@ -35,6 +38,7 @@ function floorText(floor: string) {
 
 export default function NavigatePage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [selectedRoom, setSelectedRoom] = useState<RoomLocation | null>(null)
   const search = searchParams.get('search') ?? ''
   const category = searchParams.get('category') ?? ''
   const buildingParam = searchParams.get('building') ?? ''
@@ -336,22 +340,29 @@ export default function NavigatePage() {
                       .filter(Boolean)
                       .join(' · ')
                     return (
-                      <li
-                        key={location.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-slate-50 sm:flex-nowrap sm:px-6"
-                      >
-                        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-                          <p className="font-medium text-slate-900">{location.name}</p>
-                          {meta && (
-                            <p className="truncate text-xs text-slate-400">{meta}</p>
-                          )}
-                        </div>
-                        <p className="text-sm text-slate-500 sm:w-24 sm:shrink-0">
-                          {floorText(location.floor)}
-                        </p>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 sm:w-28 sm:shrink-0 sm:text-center">
-                          {categoryLabel(location.category)}
-                        </span>
+                      <li key={location.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRoom(location)}
+                          className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-slate-50 sm:flex-nowrap sm:px-6"
+                        >
+                          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                            <p className="font-medium text-slate-900">
+                              {location.name}
+                            </p>
+                            {meta && (
+                              <p className="truncate text-xs text-slate-400">
+                                {meta}
+                              </p>
+                            )}
+                          </div>
+                          <p className="text-sm text-slate-500 sm:w-24 sm:shrink-0">
+                            {floorText(location.floor)}
+                          </p>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 sm:w-28 sm:shrink-0 sm:text-center">
+                            {categoryLabel(location.category)}
+                          </span>
+                        </button>
                       </li>
                     )
                   })}
@@ -382,6 +393,64 @@ export default function NavigatePage() {
             </div>
           </section>
         </div>
+      )}
+
+      {selectedRoom && (
+        <Modal
+          title={selectedRoom.name}
+          onClose={() => setSelectedRoom(null)}
+          size="md"
+        >
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Building
+              </dt>
+              <dd className="mt-0.5 text-slate-900">
+                {allMode
+                  ? (buildingNameById.get(selectedRoom.building) ??
+                    selectedRoom.building_name)
+                  : (selectedBuilding?.name ?? selectedRoom.building_name)}
+              </dd>
+            </div>
+            {selectedRoom.code && (
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Code
+                </dt>
+                <dd className="mt-0.5 font-mono text-slate-900">
+                  {selectedRoom.code}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Category
+              </dt>
+              <dd className="mt-0.5 text-slate-900">
+                {categoryLabel(selectedRoom.category)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Floor
+              </dt>
+              <dd className="mt-0.5 text-slate-900">
+                {floorText(selectedRoom.floor)}
+              </dd>
+            </div>
+            {selectedRoom.description && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Description
+                </dt>
+                <dd className="mt-0.5 whitespace-pre-line text-slate-700">
+                  {selectedRoom.description}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Modal>
       )}
     </div>
   )

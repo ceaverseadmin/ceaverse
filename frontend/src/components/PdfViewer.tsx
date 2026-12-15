@@ -4,6 +4,8 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  Maximize2,
+  Minimize2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
@@ -29,7 +31,22 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
   const [zoom, setZoom] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [baseWidth, setBaseWidth] = useState(0)
+  const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!expanded) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [expanded])
 
   useEffect(() => {
     const element = scrollRef.current
@@ -76,7 +93,13 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
   )
 
   return (
-    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+    <div
+      className={
+        expanded
+          ? 'fixed inset-3 z-50 flex w-auto min-w-0 max-w-none flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xl sm:inset-6'
+          : 'w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100'
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 bg-white px-2 py-2 sm:gap-2 sm:px-3">
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <button
@@ -142,12 +165,28 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
           >
             Reset
           </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            aria-label={expanded ? 'Collapse PDF' : 'Expand PDF'}
+            className={controlClass}
+          >
+            {expanded ? (
+              <Minimize2 className="h-4 w-4" aria-hidden />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden />
+            )}
+          </button>
         </div>
       </div>
 
       <div
         ref={scrollRef}
-        className="h-[50svh] min-h-[240px] max-h-[480px] overflow-auto p-2 [scrollbar-gutter:stable] sm:h-[65vh] sm:min-h-[360px] sm:max-h-[680px] sm:p-3"
+        className={
+          expanded
+            ? 'min-h-0 flex-1 overflow-auto p-3 [scrollbar-gutter:stable]'
+            : 'h-[50svh] min-h-[240px] max-h-[480px] overflow-auto p-2 [scrollbar-gutter:stable] sm:h-[65vh] sm:min-h-[360px] sm:max-h-[680px] sm:p-3'
+        }
       >
         {error ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-xs text-slate-600 sm:text-sm">

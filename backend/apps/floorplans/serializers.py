@@ -22,6 +22,17 @@ def building_images_data(obj):
     return data
 
 
+def clean_uuid_list(value):
+    """Keep only valid UUID strings from a list field."""
+    valid = []
+    for raw in value:
+        try:
+            valid.append(str(uuid.UUID(str(raw))))
+        except (ValueError, AttributeError, TypeError):
+            continue
+    return valid
+
+
 class FloorPlanSerializer(serializers.ModelSerializer):
     file = serializers.FileField(validators=[validate_pdf])
 
@@ -56,6 +67,11 @@ class BuildingSerializer(serializers.ModelSerializer):
         required=False,
         write_only=True,
     )
+    image_order = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        write_only=True,
+    )
 
     class Meta:
         model = Building
@@ -68,6 +84,7 @@ class BuildingSerializer(serializers.ModelSerializer):
             "images",
             "gallery_images",
             "delete_image_ids",
+            "image_order",
             "order",
             "is_active",
             "created_at",
@@ -79,13 +96,10 @@ class BuildingSerializer(serializers.ModelSerializer):
         return building_images_data(obj)
 
     def validate_delete_image_ids(self, value):
-        valid = []
-        for raw in value:
-            try:
-                valid.append(str(uuid.UUID(str(raw))))
-            except (ValueError, AttributeError, TypeError):
-                continue
-        return valid
+        return clean_uuid_list(value)
+
+    def validate_image_order(self, value):
+        return clean_uuid_list(value)
 
     def _add_gallery_images(self, building, images):
         start = (
@@ -109,9 +123,13 @@ class BuildingSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         images = validated_data.pop("gallery_images", None)
         delete_ids = validated_data.pop("delete_image_ids", None)
+        image_order = validated_data.pop("image_order", None)
         if delete_ids:
             instance.gallery_images.filter(id__in=delete_ids).delete()
         instance = super().update(instance, validated_data)
+        if image_order:
+            for index, image_id in enumerate(image_order):
+                instance.gallery_images.filter(id=image_id).update(order=index)
         if images:
             self._add_gallery_images(instance, images)
         return instance

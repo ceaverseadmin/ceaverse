@@ -167,6 +167,29 @@ class TestBuildings:
         assert second.id in remaining
         assert len(env(response)["data"]["images"]) == 2
 
+    def test_update_reorders_gallery_images(self, api_client, admin_user):
+        headers = auth_headers(api_client, admin_user)
+        building = Building.objects.create(**make_building())
+        images = [
+            BuildingImage.objects.create(
+                building=building, image=make_image(f"{i}.png"), order=i
+            )
+            for i in range(3)
+        ]
+        response = api_client.patch(
+            f"{BUILDINGS_URL}{building.id}/",
+            {"image_order": [str(images[2].id), str(images[0].id), str(images[1].id)]},
+            format="multipart",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+        data = env(response)["data"]["images"]
+        assert [entry["id"] for entry in data] == [
+            str(images[2].id),
+            str(images[0].id),
+            str(images[1].id),
+        ]
+
 
 # ---------------------------------------------------------------------------
 # Floor plans
