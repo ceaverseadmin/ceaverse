@@ -16,6 +16,7 @@ import {
   updateBook,
 } from '../lib/adminServices'
 import { apiErrorMessage } from '../lib/api'
+import { toUploadableImage } from '../lib/images'
 import type { Book, BookSearchResult, YoutubeSearchResult } from '../lib/types'
 
 const yearLevels = ['1st', '2nd', '3rd', '4th', '5th']
@@ -790,7 +791,10 @@ function BookForm({
           <input
             type="file"
             accept="image/*"
-            onChange={(e) => setCover(e.target.files?.[0] ?? null)}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              setCover(file ? await toUploadableImage(file) : null)
+            }}
             className={`${inputClass} w-full`}
           />
         </div>

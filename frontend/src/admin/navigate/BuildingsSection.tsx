@@ -6,6 +6,7 @@ import { ErrorState } from '../../components/Feedback'
 import { Modal } from '../../components/Modal'
 import { Skeleton, SkeletonStatus } from '../../components/Skeleton'
 import { apiErrorMessage } from '../../lib/api'
+import { toUploadableImage, toUploadableImages } from '../../lib/images'
 import {
   createBuilding,
   deleteBuilding,
@@ -269,11 +270,15 @@ function BuildingForm({
           <input
             type="file"
             accept="image/*"
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              setImage(file ? await toUploadableImage(file) : null)
+            }}
             className={`${inputClass} w-full`}
           />
           <p className="mt-1 text-xs text-slate-500">
-            Shown first in the photo gallery on the Navigate page.
+            Shown first in the photo gallery on the Navigate page. iPhone HEIC
+            photos are converted automatically.
           </p>
         </div>
         <div className="sm:col-span-2">
@@ -284,9 +289,10 @@ function BuildingForm({
             type="file"
             accept="image/*"
             multiple
-            onChange={(e) =>
-              setGalleryFiles(Array.from(e.target.files ?? []))
-            }
+            onChange={async (e) => {
+              const files = Array.from(e.target.files ?? [])
+              setGalleryFiles(await toUploadableImages(files))
+            }}
             className={`${inputClass} w-full`}
           />
           {galleryFiles.length > 0 && (

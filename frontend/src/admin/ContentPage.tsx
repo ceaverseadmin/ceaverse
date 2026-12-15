@@ -19,6 +19,7 @@ import {
   updateSection,
   updateSubOrganization,
 } from '../lib/adminServices'
+import { toUploadableImage } from '../lib/images'
 import type {
   AboutSection,
   AdminSubOrganization,
@@ -227,8 +228,9 @@ function SectionFormBody({
               key={fileInputKey}
               type="file"
               accept="image/*"
-              onChange={(e) => {
-                setImage(e.target.files?.[0] ?? null)
+              onChange={async (e) => {
+                const file = e.target.files?.[0]
+                setImage(file ? await toUploadableImage(file) : null)
                 setRemoveImage(false)
               }}
               className={`${inputClass} mt-2 w-full`}
@@ -841,8 +843,9 @@ function SubOrganizationForm({
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null)
+              onChange={async (e) => {
+                const file = e.target.files?.[0]
+                setFile(file ? await toUploadableImage(file) : null)
                 setRemoveLogo(false)
               }}
               className={`${inputClass} mt-1 w-full`}

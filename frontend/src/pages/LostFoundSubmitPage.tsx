@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { ErrorState, PageHeader } from '../components/Feedback'
 import { submitLostFound } from '../lib/services'
+import { toUploadableImages } from '../lib/images'
 
 const MAX_IMAGES = 5
 
@@ -54,11 +55,12 @@ export default function LostFoundSubmitPage() {
     setSubmitted(false)
   }
 
-  const handleImagesChange = (files: FileList | null) => {
+  const handleImagesChange = async (files: FileList | null) => {
     if (!files) return
+    const converted = await toUploadableImages(Array.from(files))
     setImages((prev) => {
       const next = [...prev]
-      for (const file of Array.from(files)) {
+      for (const file of converted) {
         if (next.length >= MAX_IMAGES) break
         if (!next.some((f) => f.name === file.name && f.size === file.size)) {
           next.push(file)
