@@ -206,6 +206,13 @@ export default function NavigatePage() {
           <section className="min-w-0 space-y-6">
             {selectedBuilding && (
               <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-card sm:p-6">
+                {selectedBuilding.image && (
+                  <img
+                    src={selectedBuilding.image}
+                    alt={selectedBuilding.name}
+                    className="mb-4 h-40 w-full rounded-xl object-cover sm:h-48"
+                  />
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   {selectedBuilding.code && (
                     <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
