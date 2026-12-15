@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ImageLightbox } from './ImageLightbox'
 
 const arrowClass =
@@ -14,6 +14,7 @@ export function BuildingGallery({
 }) {
   const [index, setIndex] = useState(0)
   const [lightbox, setLightbox] = useState<number | null>(null)
+  const touchStartX = useRef<number | null>(null)
 
   if (images.length === 0) return null
 
@@ -21,8 +22,24 @@ export function BuildingGallery({
   const go = (delta: number) =>
     setIndex((prev) => (prev + delta + images.length) % images.length)
 
+  const onTouchStart = (event: React.TouchEvent) => {
+    touchStartX.current = event.touches[0].clientX
+  }
+
+  const onTouchEnd = (event: React.TouchEvent) => {
+    if (touchStartX.current === null || images.length < 2) return
+    const dx = event.changedTouches[0].clientX - touchStartX.current
+    touchStartX.current = null
+    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1)
+  }
+
   return (
-    <div className="relative mb-4 overflow-hidden rounded-xl">
+    <div
+      data-no-swipe
+      className="relative mb-4 overflow-hidden rounded-xl"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
       <div className="relative h-40 w-full sm:h-56">
         <img
           src={images[safeIndex]}

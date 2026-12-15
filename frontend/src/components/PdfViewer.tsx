@@ -182,10 +182,14 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
 
       <div
         ref={scrollRef}
+        data-no-swipe
+        onClick={() => {
+          if (!expanded) setExpanded(true)
+        }}
         className={
           expanded
-            ? 'min-h-0 flex-1 overflow-auto p-3 [scrollbar-gutter:stable]'
-            : 'h-[50svh] min-h-[240px] max-h-[480px] overflow-auto p-2 [scrollbar-gutter:stable] sm:h-[65vh] sm:min-h-[360px] sm:max-h-[680px] sm:p-3'
+            ? 'min-h-0 flex-1 cursor-zoom-out overflow-auto p-3 [scrollbar-gutter:stable]'
+            : 'h-[50svh] min-h-[240px] max-h-[480px] cursor-zoom-in overflow-auto p-2 [scrollbar-gutter:stable] sm:h-[65vh] sm:min-h-[360px] sm:max-h-[680px] sm:p-3'
         }
       >
         {error ? (
@@ -232,6 +236,18 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
           Zoom in, then scroll to pan the plan.
         </p>
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 sm:gap-1.5 sm:px-3 sm:text-xs"
+          >
+            {expanded ? (
+              <Minimize2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+            ) : (
+              <Maximize2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+            )}
+            {expanded ? 'Collapse' : 'Expand'}
+          </button>
           <a
             href={url}
             target="_blank"

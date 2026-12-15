@@ -62,6 +62,7 @@ export default function PdfPreview({ url, label }: PdfPreviewProps) {
     <div className="flex w-full min-w-0 flex-col items-center gap-4">
       <div
         ref={containerRef}
+        data-no-swipe
         className="w-full max-w-full max-h-[70vh] overflow-auto rounded-lg border border-slate-200 bg-slate-100 p-2 [scrollbar-gutter:stable]"
       >
         <Document
