@@ -70,7 +70,7 @@ export default function ActivityLogsPage() {
 
       {isLoading && (
         <SkeletonStatus label="Loading activity logs" className="mt-6">
-          <AdminTableSkeleton columns={6} rows={6} />
+          <AdminTableSkeleton columns={5} rows={6} />
         </SkeletonStatus>
       )}
       {isError && <ErrorState message="Could not load activity logs." />}
@@ -97,9 +97,6 @@ export default function ActivityLogsPage() {
                 </th>
                 <th className="px-4 py-3 text-left font-semibold text-slate-600">
                   Details
-                </th>
-                <th className="px-4 py-3 text-left font-semibold text-slate-600">
-                  IP Address
                 </th>
                 <th className="px-4 py-3 text-left font-semibold text-slate-600">
                   Time
@@ -132,7 +129,6 @@ export default function ActivityLogsPage() {
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{log.ip_address || '—'}</td>
                   <td className="px-4 py-3 text-slate-600">
                     {formatDate(log.created_at)}
                   </td>
