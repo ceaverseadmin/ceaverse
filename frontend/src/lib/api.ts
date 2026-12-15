@@ -169,11 +169,14 @@ export function apiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const envelope = error.response?.data as ApiEnvelope<unknown> | undefined
     if (envelope?.errors) {
-      const parts = Object.entries(envelope.errors).flatMap(([field, msgs]) =>
-        msgs.map((msg) =>
-          field === 'non_field_errors' ? msg : `${field}: ${msg}`,
-        ),
-      )
+      const parts = Object.entries(envelope.errors).flatMap(([field, msgs]) => {
+        const list = Array.isArray(msgs) ? msgs : [msgs]
+        return list.map((msg) =>
+          field === 'non_field_errors' || field === 'detail'
+            ? String(msg)
+            : `${field}: ${msg}`,
+        )
+      })
       if (parts.length) return parts.join(' ')
     }
     if (envelope?.message) return envelope.message
