@@ -87,7 +87,7 @@ export default function Footer() {
   const [showCommittee, setShowCommittee] = useState(false)
 
   return (
-    <footer className="relative border-t border-brand-900/60 text-white">
+    <footer className="relative border-t border-brand-800 text-white">
       <img
         src="/backgrounds/labldg.png"
         alt=""
@@ -95,7 +95,7 @@ export default function Footer() {
         loading="lazy"
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div aria-hidden className="absolute inset-0 bg-brand-950/90" />
+      <div aria-hidden className="absolute inset-0 bg-brand-700/85" />
       <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
         <div>
           <p className="font-semibold text-white">CEAVERSE Web Portal</p>
