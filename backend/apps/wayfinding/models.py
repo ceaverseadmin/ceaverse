@@ -1,6 +1,8 @@
 """Wayfinding module — searchable building and room directory."""
 import uuid
 
+from common.upload import UploadToPath
+from common.validators import validate_image
 from django.db import models
 
 
@@ -40,3 +42,24 @@ class RoomLocation(models.Model):
 
     def __str__(self):
         return f"{self.code or self.name} · {self.building.name}"
+
+
+class RoomLocationImage(models.Model):
+    """A photo in a room or facility's preview gallery."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    location = models.ForeignKey(
+        RoomLocation, on_delete=models.CASCADE, related_name="images"
+    )
+    image = models.ImageField(
+        upload_to=UploadToPath("wayfinding/locations"),
+        validators=[validate_image],
+    )
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
+
+    def __str__(self):
+        return f"{self.location_id} · image {self.order}"

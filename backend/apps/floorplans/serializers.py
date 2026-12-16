@@ -1,13 +1,14 @@
 """Floor plan serializers."""
-import uuid
-
+from common.image_gallery import (
+    MAX_GALLERY_IMAGES,
+    clean_uuid_list,
+    gallery_image_data,
+)
 from common.validators import validate_image, validate_pdf
 from django.db.models import Max
 from rest_framework import serializers
 
 from .models import Building, BuildingImage, FloorPlan
-
-MAX_GALLERY_IMAGES = 10
 
 
 def building_images_data(obj):
@@ -15,22 +16,8 @@ def building_images_data(obj):
     data = []
     if obj.image:
         data.append({"id": None, "image": obj.image.url})
-    data.extend(
-        {"id": str(image.id), "image": image.image.url}
-        for image in obj.gallery_images.all()
-    )
+    data.extend(gallery_image_data(obj.gallery_images.all()))
     return data
-
-
-def clean_uuid_list(value):
-    """Keep only valid UUID strings from a list field."""
-    valid = []
-    for raw in value:
-        try:
-            valid.append(str(uuid.UUID(str(raw))))
-        except (ValueError, AttributeError, TypeError):
-            continue
-    return valid
 
 
 class FloorPlanSerializer(serializers.ModelSerializer):

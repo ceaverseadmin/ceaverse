@@ -5,13 +5,7 @@ import { ImageLightbox } from './ImageLightbox'
 const arrowClass =
   'absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70'
 
-export function BuildingGallery({
-  images,
-  alt,
-}: {
-  images: string[]
-  alt: string
-}) {
+export function BuildingGallery({ images, alt }: { images: string[]; alt: string }) {
   const [index, setIndex] = useState(0)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const touchStartX = useRef<number | null>(null)
@@ -40,11 +34,11 @@ export function BuildingGallery({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="relative h-40 w-full sm:h-56">
+      <div className="relative h-40 w-full bg-slate-100 sm:h-56">
         <img
           src={images[safeIndex]}
           alt={alt}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
         {images.length > 1 && (
           <>

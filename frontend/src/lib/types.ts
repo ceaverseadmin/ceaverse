@@ -234,6 +234,11 @@ export interface BuildingDetail extends Building {
 // Wayfinding
 // ---------------------------------------------------------------------------
 
+export interface LocationImage {
+  id: string
+  image: string
+}
+
 export interface RoomLocation {
   id: string
   building: string
@@ -243,6 +248,7 @@ export interface RoomLocation {
   category: string
   floor: string
   description: string
+  images: LocationImage[]
   is_active: boolean
 }
 

@@ -23,9 +23,14 @@ const controlClass =
 interface PdfViewerProps {
   url: string
   title: string
+  previewOnDemand?: boolean
 }
 
-export default function PdfViewer({ url, title }: PdfViewerProps) {
+export default function PdfViewer({
+  url,
+  title,
+  previewOnDemand = false,
+}: PdfViewerProps) {
   const [numPages, setNumPages] = useState(0)
   const [pageNumber, setPageNumber] = useState(1)
   const [zoom, setZoom] = useState(1)
@@ -66,7 +71,7 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [])
+  }, [expanded])
 
   useEffect(() => {
     setPageNumber(1)
@@ -91,6 +96,20 @@ export default function PdfViewer({ url, title }: PdfViewerProps) {
     MIN_PAGE_WIDTH,
     Math.floor((baseWidth - PAGE_GUTTER) * zoom),
   )
+
+  if (previewOnDemand && !expanded) {
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        aria-label={`Preview ${title}`}
+        className="flex h-48 w-full min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white text-sm font-medium text-brand-700 transition hover:bg-brand-50 sm:h-56"
+      >
+        <Maximize2 className="h-5 w-5" aria-hidden />
+        Preview {title}
+      </button>
+    )
+  }
 
   return (
     <div

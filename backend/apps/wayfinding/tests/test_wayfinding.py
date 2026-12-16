@@ -1,12 +1,15 @@
 """Tests for the wayfinding module."""
+import io
 import json
 
 import pytest
 from accounts.tests.factories import PASSWORD, AdminFactory, UserFactory
+from django.core.files.uploadedfile import SimpleUploadedFile
 from floorplans.models import Building
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
-from wayfinding.models import RoomLocation
+from wayfinding.models import RoomLocation, RoomLocationImage
 
 LOCATIONS_URL = "/api/wayfinding/locations/"
 
@@ -48,6 +51,18 @@ def auth_headers(client, user):
     return {"HTTP_AUTHORIZATION": f"Bearer {tokens['access']}"}
 
 
+def _make_png_bytes():
+    buffer = io.BytesIO()
+    Image.new("RGB", (1, 1), (30, 60, 200)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def make_image(name="photo.png"):
+    return SimpleUploadedFile(
+        name, _make_png_bytes(), content_type="image/png"
+    )
+
+
 def make_location(building, **overrides):
     kwargs = {
         "building": building,
@@ -83,6 +98,20 @@ class TestPublicDirectory:
         RoomLocation.objects.create(**make_location(building))
         response = api_client.get(LOCATIONS_URL)
         assert env(response)["data"]["results"][0]["building_name"] == "Engineering Building"
+
+    def test_includes_gallery_images(self, api_client, building):
+        location = RoomLocation.objects.create(**make_location(building))
+        RoomLocationImage.objects.create(
+            location=location, image=make_image("one.png"), order=0
+        )
+        RoomLocationImage.objects.create(
+            location=location, image=make_image("two.png"), order=1
+        )
+        response = api_client.get(LOCATIONS_URL)
+        images = env(response)["data"]["results"][0]["images"]
+        assert len(images) == 2
+        assert images[0]["id"]
+        assert "/media/wayfinding/locations/" in images[0]["image"]
 
     def test_filter_by_building_and_category(self, api_client, building):
         other = Building.objects.create(name="Other", code="OTH")
@@ -145,6 +174,70 @@ class TestAdminManagement:
             **headers,
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_admin_can_upload_reorder_and_delete_images(
+        self, api_client, admin_user, building
+    ):
+        headers = auth_headers(api_client, admin_user)
+        response = api_client.post(
+            LOCATIONS_URL,
+            {
+                "building": building.id,
+                "name": "Photo Lab",
+                "category": "laboratory",
+                "gallery_images": [make_image("one.png"), make_image("two.png")],
+            },
+            format="multipart",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        location_id = env(response)["data"]["id"]
+        images = env(response)["data"]["images"]
+        assert len(images) == 2
+        first_id, second_id = images[0]["id"], images[1]["id"]
+
+        response = api_client.patch(
+            f"{LOCATIONS_URL}{location_id}/",
+            {"gallery_images": make_image("three.png")},
+            format="multipart",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+        images = env(response)["data"]["images"]
+        assert len(images) == 3
+        third_id = images[-1]["id"]
+
+        response = api_client.patch(
+            f"{LOCATIONS_URL}{location_id}/",
+            {
+                "delete_image_ids": [first_id],
+                "image_order": [third_id, second_id],
+            },
+            format="multipart",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_200_OK
+        images = env(response)["data"]["images"]
+        assert [image["id"] for image in images] == [third_id, second_id]
+        assert RoomLocationImage.objects.filter(location_id=location_id).count() == 2
+
+    def test_rejects_non_image_upload(self, api_client, admin_user, building):
+        headers = auth_headers(api_client, admin_user)
+        response = api_client.post(
+            LOCATIONS_URL,
+            {
+                "building": building.id,
+                "name": "Bad Photo",
+                "gallery_images": [
+                    SimpleUploadedFile(
+                        "bad.txt", b"not an image", content_type="text/plain"
+                    )
+                ],
+            },
+            format="multipart",
+            **headers,
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_anonymous_cannot_create(self, api_client, building):
         response = api_client.post(

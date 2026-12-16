@@ -7,7 +7,11 @@ from .serializers import RoomLocationSerializer
 
 
 class RoomLocationViewSet(viewsets.ModelViewSet):
-    queryset = RoomLocation.objects.select_related("building").all()
+    queryset = (
+        RoomLocation.objects.select_related("building")
+        .prefetch_related("images")
+        .all()
+    )
     serializer_class = RoomLocationSerializer
     permission_classes = (IsAdminOrReadOnly,)
     http_method_names = ["get", "post", "patch", "delete"]

@@ -16,9 +16,9 @@ import { usePwaInstall } from '../hooks/usePwaInstall'
 const links = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/library', label: 'Library', icon: LibraryBig },
+  { to: '/navigate', label: 'Navigate', icon: Map },
   { to: '/lost-found', label: 'Lost & Found', icon: PackageSearch },
   { to: '/voice', label: 'Student Voice', icon: MessageSquareText },
-  { to: '/navigate', label: 'Navigate', icon: Map },
 ]
 
 export default function Navbar() {

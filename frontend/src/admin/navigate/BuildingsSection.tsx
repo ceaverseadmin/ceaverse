@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { X } from 'lucide-react'
 import { useState } from 'react'
 import { AdminTableSkeleton } from '../../components/AdminSkeletons'
 import { ErrorState } from '../../components/Feedback'
+import { ImageGalleryManager } from '../../components/ImageGalleryManager'
 import { Modal } from '../../components/Modal'
 import { Skeleton, SkeletonStatus } from '../../components/Skeleton'
 import { apiErrorMessage } from '../../lib/api'
@@ -166,11 +166,8 @@ function BuildingForm({
   })
   const [image, setImage] = useState<File | null>(null)
   const [galleryFiles, setGalleryFiles] = useState<File[]>([])
-  const existingGallery = (building?.images ?? []).filter(
-    (entry) => entry.id !== null,
-  )
+  const existingGallery = (building?.images ?? []).filter((entry) => entry.id !== null)
   const [orderedGallery, setOrderedGallery] = useState(existingGallery)
-  const [dragIndex, setDragIndex] = useState<number | null>(null)
 
   const mutation = useMutation({
     mutationFn: (payload: FormData) =>
@@ -186,6 +183,15 @@ function BuildingForm({
   const update = (key: string, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
+  const reorderGallery = (fromIndex: number, toIndex: number) => {
+    setOrderedGallery((prev) => {
+      const next = [...prev]
+      const [moved] = next.splice(fromIndex, 1)
+      next.splice(toIndex, 0, moved)
+      return next
+    })
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const fd = new FormData()
@@ -193,16 +199,12 @@ function BuildingForm({
     if (image) fd.append('image', image)
     galleryFiles.forEach((file) => fd.append('gallery_images', file))
     if (building) {
-      const keptIds = new Set(
-        orderedGallery.map((entry) => entry.id as string),
-      )
+      const keptIds = new Set(orderedGallery.map((entry) => entry.id as string))
       existingGallery.forEach((entry) => {
         if (!keptIds.has(entry.id as string))
           fd.append('delete_image_ids', entry.id as string)
       })
-      orderedGallery.forEach((entry) =>
-        fd.append('image_order', entry.id as string),
-      )
+      orderedGallery.forEach((entry) => fd.append('image_order', entry.id as string))
     }
     mutation.mutate(fd)
   }
@@ -277,8 +279,8 @@ function BuildingForm({
             className={`${inputClass} w-full`}
           />
           <p className="mt-1 text-xs text-slate-500">
-            Shown first in the photo gallery on the Navigate page. iPhone HEIC
-            photos are converted automatically.
+            Shown first in the photo gallery on the Navigate page. iPhone HEIC photos
+            are converted automatically.
           </p>
         </div>
         <div className="sm:col-span-2">
@@ -305,9 +307,7 @@ function BuildingForm({
         <div className="sm:col-span-2">
           <p className="mb-2 text-sm font-medium text-slate-700">
             Photos ·{' '}
-            {(building?.image || image
-              ? 1
-              : 0) +
+            {(building?.image || image ? 1 : 0) +
               orderedGallery.length +
               galleryFiles.length}{' '}
             total
@@ -316,11 +316,7 @@ function BuildingForm({
             {(building?.image || image) && (
               <div className="relative">
                 <img
-                  src={
-                    image
-                      ? URL.createObjectURL(image)
-                      : (building?.image ?? '')
-                  }
+                  src={image ? URL.createObjectURL(image) : (building?.image ?? '')}
                   alt="Cover"
                   className="h-16 w-16 rounded-lg object-cover ring-2 ring-brand-500"
                 />
@@ -329,84 +325,21 @@ function BuildingForm({
                 </span>
               </div>
             )}
-            {orderedGallery.map((entry, index) => (
-              <div
-                key={entry.id}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'move'
-                  setDragIndex(index)
-                }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  if (dragIndex === null || dragIndex === index) return
-                  setOrderedGallery((prev) => {
-                    const next = [...prev]
-                    const [moved] = next.splice(dragIndex, 1)
-                    next.splice(index, 0, moved)
-                    return next
-                  })
-                  setDragIndex(null)
-                }}
-                onDragEnd={() => setDragIndex(null)}
-                title="Drag to reorder"
-                className={`group relative h-16 w-16 cursor-grab overflow-hidden rounded-lg ring-2 transition active:cursor-grabbing ${
-                  dragIndex === index
-                    ? 'opacity-50 ring-brand-500'
-                    : 'ring-transparent hover:ring-slate-300'
-                }`}
-              >
-                <img
-                  src={entry.image}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  aria-label="Remove photo"
-                  onClick={() =>
-                    setOrderedGallery((prev) =>
-                      prev.filter((item) => item.id !== entry.id),
-                    )
-                  }
-                  className="absolute top-0.5 right-0.5 hidden rounded-full bg-black/60 p-0.5 text-white group-hover:block"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-            {galleryFiles.map((file, index) => (
-              <div
-                key={`${file.name}-${index}`}
-                className="group relative h-16 w-16 overflow-hidden rounded-lg ring-2 ring-dashed ring-slate-300"
-              >
-                <img
-                  src={URL.createObjectURL(file)}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute bottom-0 left-0 rounded-tr-lg bg-slate-600 px-1 text-[9px] font-semibold text-white">
-                  New
-                </span>
-                <button
-                  type="button"
-                  aria-label="Remove photo"
-                  onClick={() =>
-                    setGalleryFiles((prev) =>
-                      prev.filter((_, i) => i !== index),
-                    )
-                  }
-                  className="absolute top-0.5 right-0.5 hidden rounded-full bg-black/60 p-0.5 text-white group-hover:block"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
+            <ImageGalleryManager
+              existingImages={orderedGallery}
+              newFiles={galleryFiles}
+              onReorderExisting={reorderGallery}
+              onRemoveExisting={(id) =>
+                setOrderedGallery((prev) => prev.filter((item) => item.id !== id))
+              }
+              onRemoveNew={(index) =>
+                setGalleryFiles((prev) => prev.filter((_, i) => i !== index))
+              }
+            />
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Drag photos to reorder them. Hover a photo and click × to remove it.
-            New uploads appear last.
+            Drag photos to reorder them. Hover a photo and click × to remove it. New
+            uploads appear last.
           </p>
         </div>
       </div>

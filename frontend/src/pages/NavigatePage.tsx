@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BuildingGallery } from '../components/BuildingGallery'
 import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
+import { ImageLightbox } from '../components/ImageLightbox'
 import { Modal } from '../components/Modal'
 import PdfViewer from '../components/PdfViewer'
 import {
@@ -39,6 +40,7 @@ function floorText(floor: string) {
 export default function NavigatePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedRoom, setSelectedRoom] = useState<RoomLocation | null>(null)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const search = searchParams.get('search') ?? ''
   const category = searchParams.get('category') ?? ''
   const buildingParam = searchParams.get('building') ?? ''
@@ -104,6 +106,7 @@ export default function NavigatePage() {
   const buildingNameById = new Map(
     buildings?.results.map((building) => [building.id, building.name]) ?? [],
   )
+  const selectedRoomImages = selectedRoom?.images ?? []
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-8 sm:px-4 sm:py-10">
@@ -281,6 +284,7 @@ export default function NavigatePage() {
                           key={currentFloor.id}
                           url={currentFloor.file}
                           title={currentFloor.floor_label}
+                          previewOnDemand
                         />
                       </div>
                     )}
@@ -343,7 +347,10 @@ export default function NavigatePage() {
                       <li key={location.id}>
                         <button
                           type="button"
-                          onClick={() => setSelectedRoom(location)}
+                          onClick={() => {
+                            setLightboxIndex(null)
+                            setSelectedRoom(location)
+                          }}
                           className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-slate-50 sm:flex-nowrap sm:px-6"
                         >
                           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
@@ -351,9 +358,7 @@ export default function NavigatePage() {
                               {location.name}
                             </p>
                             {meta && (
-                              <p className="truncate text-xs text-slate-400">
-                                {meta}
-                              </p>
+                              <p className="truncate text-xs text-slate-400">{meta}</p>
                             )}
                           </div>
                           <p className="text-sm text-slate-500 sm:w-24 sm:shrink-0">
@@ -398,9 +403,54 @@ export default function NavigatePage() {
       {selectedRoom && (
         <Modal
           title={selectedRoom.name}
-          onClose={() => setSelectedRoom(null)}
+          onClose={() => {
+            setSelectedRoom(null)
+            setLightboxIndex(null)
+          }}
           size="md"
         >
+          {selectedRoomImages.length > 0 ? (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(0)}
+                aria-label={`View ${selectedRoom.name} photos`}
+                className="relative block w-full overflow-hidden rounded-xl bg-slate-100"
+              >
+                <img
+                  src={selectedRoomImages[0].image}
+                  alt={selectedRoom.name}
+                  className="h-44 w-full object-cover sm:h-52"
+                />
+                <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
+                  {selectedRoomImages.length > 1 ? 'View photos' : 'View photo'}
+                </span>
+              </button>
+              {selectedRoomImages.length > 1 && (
+                <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                  {selectedRoomImages.map((image, index) => (
+                    <button
+                      key={image.id}
+                      type="button"
+                      onClick={() => setLightboxIndex(index)}
+                      aria-label={`View photo ${index + 1}`}
+                      className="h-16 w-16 shrink-0 overflow-hidden rounded-lg ring-1 ring-slate-200 transition hover:ring-brand-500"
+                    >
+                      <img
+                        src={image.image}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mb-4 flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500">
+              No photos uploaded yet.
+            </div>
+          )}
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -418,9 +468,7 @@ export default function NavigatePage() {
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                   Code
                 </dt>
-                <dd className="mt-0.5 font-mono text-slate-900">
-                  {selectedRoom.code}
-                </dd>
+                <dd className="mt-0.5 font-mono text-slate-900">{selectedRoom.code}</dd>
               </div>
             )}
             <div>
@@ -435,9 +483,7 @@ export default function NavigatePage() {
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                 Floor
               </dt>
-              <dd className="mt-0.5 text-slate-900">
-                {floorText(selectedRoom.floor)}
-              </dd>
+              <dd className="mt-0.5 text-slate-900">{floorText(selectedRoom.floor)}</dd>
             </div>
             {selectedRoom.description && (
               <div className="sm:col-span-2">
@@ -451,6 +497,16 @@ export default function NavigatePage() {
             )}
           </dl>
         </Modal>
+      )}
+
+      {selectedRoom && lightboxIndex !== null && selectedRoomImages[lightboxIndex] && (
+        <ImageLightbox
+          urls={selectedRoomImages.map((image) => image.image)}
+          index={lightboxIndex}
+          alt={selectedRoom.name}
+          onNavigate={(index) => setLightboxIndex(index)}
+          onClose={() => setLightboxIndex(null)}
+        />
       )}
     </div>
   )

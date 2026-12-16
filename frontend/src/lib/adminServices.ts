@@ -213,9 +213,9 @@ export async function deleteDownloadableLink(id: string): Promise<void> {
 export async function fetchSubOrganizationsAdmin(): Promise<
   Paginated<AdminSubOrganization>
 > {
-  const { data } = await api.get<
-    ApiEnvelope<Paginated<AdminSubOrganization>>
-  >('/landing/admin/sub-organizations/')
+  const { data } = await api.get<ApiEnvelope<Paginated<AdminSubOrganization>>>(
+    '/landing/admin/sub-organizations/',
+  )
   return unwrap(data)
 }
 
@@ -334,9 +334,7 @@ export async function fetchYoutubeResults(
   return unwrap(data).results
 }
 
-export async function fetchBooksResults(
-  query: string,
-): Promise<BookSearchResult[]> {
+export async function fetchBooksResults(query: string): Promise<BookSearchResult[]> {
   const { data } = await api.get<ApiEnvelope<FetchResults<BookSearchResult>>>(
     '/ebooks/admin/fetch/books/',
     { params: { q: query } },
@@ -564,6 +562,9 @@ export interface LocationPayload {
   floor?: string
   description?: string
   is_active?: boolean
+  gallery_images?: File[]
+  delete_image_ids?: string[]
+  image_order?: string[]
 }
 
 export async function fetchLocationsAdmin(): Promise<Paginated<RoomLocation>> {
@@ -573,10 +574,28 @@ export async function fetchLocationsAdmin(): Promise<Paginated<RoomLocation>> {
   return unwrap(data)
 }
 
+function locationFormData(payload: Partial<LocationPayload>): FormData {
+  const fd = new FormData()
+  for (const [key, value] of Object.entries(payload)) {
+    if (value === undefined || value === null) continue
+    if (key === 'gallery_images' && Array.isArray(value)) {
+      value.forEach((file) => fd.append(key, file as File))
+      continue
+    }
+    if ((key === 'delete_image_ids' || key === 'image_order') && Array.isArray(value)) {
+      value.forEach((id) => fd.append(key, String(id)))
+      continue
+    }
+    fd.append(key, String(value))
+  }
+  return fd
+}
+
 export async function createLocation(payload: LocationPayload): Promise<RoomLocation> {
   const { data } = await api.post<ApiEnvelope<RoomLocation>>(
     '/wayfinding/locations/',
-    payload,
+    locationFormData(payload),
+    { headers: { 'Content-Type': 'multipart/form-data' } },
   )
   return unwrap(data)
 }
@@ -587,7 +606,8 @@ export async function updateLocation(
 ): Promise<RoomLocation> {
   const { data } = await api.patch<ApiEnvelope<RoomLocation>>(
     `/wayfinding/locations/${id}/`,
-    payload,
+    locationFormData(payload),
+    { headers: { 'Content-Type': 'multipart/form-data' } },
   )
   return unwrap(data)
 }

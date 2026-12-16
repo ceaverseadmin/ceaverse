@@ -2,14 +2,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { AdminTableSkeleton } from '../../components/AdminSkeletons'
 import { ErrorState } from '../../components/Feedback'
+import { ImageGalleryManager } from '../../components/ImageGalleryManager'
 import { Modal } from '../../components/Modal'
 import { Skeleton, SkeletonStatus } from '../../components/Skeleton'
+import { toUploadableImages } from '../../lib/images'
 import {
   createLocation,
   deleteLocation,
   fetchBuildingsAdmin,
   fetchLocationsAdmin,
   updateLocation,
+  type LocationPayload,
 } from '../../lib/adminServices'
 import type { RoomLocation } from '../../lib/types'
 
@@ -59,7 +62,7 @@ export function RoomsSection() {
           <Skeleton className="h-9 w-32" />
         </div>
         <SkeletonStatus label="Loading locations" className="mt-4">
-          <AdminTableSkeleton columns={6} rows={6} />
+          <AdminTableSkeleton columns={7} rows={6} />
         </SkeletonStatus>
       </div>
     )
@@ -82,7 +85,11 @@ export function RoomsSection() {
         </button>
       </div>
       {(showForm || editing) && (
-        <Modal title={editing ? 'Edit location' : 'Add location'} onClose={closeForm}>
+        <Modal
+          title={editing ? 'Edit location' : 'Add location'}
+          onClose={closeForm}
+          size="xl"
+        >
           <LocationForm
             buildings={buildings.data.results.map((b) => ({ id: b.id, name: b.name }))}
             location={editing}
@@ -106,6 +113,9 @@ export function RoomsSection() {
                 Floor
               </th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">
+                Photos
+              </th>
+              <th className="px-4 py-3 text-left font-semibold text-slate-600">
                 Status
               </th>
               <th className="px-4 py-3 text-right font-semibold text-slate-600">
@@ -125,6 +135,7 @@ export function RoomsSection() {
                 </td>
                 <td className="px-4 py-3 capitalize text-slate-600">{loc.category}</td>
                 <td className="px-4 py-3 text-slate-600">{loc.floor || '—'}</td>
+                <td className="px-4 py-3 text-slate-600">{loc.images?.length ?? 0}</td>
                 <td className="px-4 py-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -189,9 +200,11 @@ function LocationForm({
     description: location?.description ?? '',
     is_active: location?.is_active ?? true,
   })
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([])
+  const [orderedImages, setOrderedImages] = useState(location?.images ?? [])
 
   const mutation = useMutation({
-    mutationFn: (payload: typeof form) =>
+    mutationFn: (payload: LocationPayload) =>
       location ? updateLocation(location.id, payload) : createLocation(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-locations'] })
@@ -203,9 +216,26 @@ function LocationForm({
   const update = (key: string, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
+  const reorderImages = (fromIndex: number, toIndex: number) => {
+    setOrderedImages((prev) => {
+      const next = [...prev]
+      const [moved] = next.splice(fromIndex, 1)
+      next.splice(toIndex, 0, moved)
+      return next
+    })
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    mutation.mutate(form)
+    const keptIds = new Set(orderedImages.map((image) => image.id))
+    mutation.mutate({
+      ...form,
+      gallery_images: galleryFiles,
+      delete_image_ids: (location?.images ?? [])
+        .filter((image) => !keptIds.has(image.id))
+        .map((image) => image.id),
+      image_order: orderedImages.map((image) => image.id),
+    })
   }
 
   return (
@@ -274,6 +304,44 @@ function LocationForm({
             onChange={(e) => update('description', e.target.value)}
             className={`${inputClass} w-full`}
           />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="block text-sm font-medium text-slate-700">Photos</label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={async (e) => {
+              const files = Array.from(e.target.files ?? [])
+              setGalleryFiles(await toUploadableImages(files))
+            }}
+            className={`${inputClass} mt-2 w-full`}
+          />
+          {galleryFiles.length > 0 && (
+            <p className="mt-1 text-xs text-slate-500">
+              {galleryFiles.length} new photo
+              {galleryFiles.length === 1 ? '' : 's'} will be added.
+            </p>
+          )}
+          {orderedImages.length + galleryFiles.length > 0 && (
+            <div className="mt-3">
+              <ImageGalleryManager
+                existingImages={orderedImages}
+                newFiles={galleryFiles}
+                onReorderExisting={reorderImages}
+                onRemoveExisting={(id) =>
+                  setOrderedImages((prev) => prev.filter((image) => image.id !== id))
+                }
+                onRemoveNew={(index) =>
+                  setGalleryFiles((prev) => prev.filter((_, i) => i !== index))
+                }
+              />
+            </div>
+          )}
+          <p className="mt-1 text-xs text-slate-500">
+            Drag photos to reorder them. Hover a photo and click × to remove it. New
+            uploads appear last.
+          </p>
         </div>
       </div>
       <div className="mt-4 flex gap-3">
