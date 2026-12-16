@@ -163,8 +163,8 @@ export default function NavigatePage() {
       )}
 
       {buildings && buildings.results.length > 0 && (
-        <div className="mt-8 grid gap-6 lg:grid-cols-[260px_1fr] lg:items-start lg:gap-8">
-          <aside>
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <aside className="min-w-0">
             <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
               Buildings
@@ -245,7 +245,7 @@ export default function NavigatePage() {
                 {detailLoading ? (
                   <FloorPlanPanelSkeleton />
                 ) : floorPlans.length > 0 ? (
-                  <div className="mt-4 grid gap-4 xl:grid-cols-[190px_minmax(0,1fr)] xl:items-start">
+                  <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[190px_minmax(0,1fr)] xl:items-start">
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                         <Layers3 className="h-3.5 w-3.5 shrink-0" aria-hidden />
