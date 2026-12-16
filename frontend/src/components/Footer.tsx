@@ -95,7 +95,10 @@ export default function Footer() {
         loading="lazy"
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div aria-hidden className="absolute inset-0 bg-brand-700/85" />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-b from-brand-900/85 via-brand-800/80 to-brand-700/85"
+      />
       <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-12">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/90">

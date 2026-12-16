@@ -156,10 +156,13 @@ export default function HomePage() {
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div aria-hidden className="absolute inset-0 bg-brand-950/55" />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_55%)]"
+          className="absolute inset-0 bg-gradient-to-br from-brand-950/85 via-brand-900/60 to-brand-700/40"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.08),transparent_55%)]"
         />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-28">
@@ -171,7 +174,7 @@ export default function HomePage() {
               </span>
               College of Engineering and Architecture
             </p>
-            <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-white break-words sm:text-5xl lg:text-6xl fade-up animate-delay-200">
+            <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-white break-words sm:text-5xl lg:text-7xl fade-up animate-delay-200">
               {hero.title || 'Welcome to CEAVERSE Web Portal'}
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-brand-100/90 md:text-lg fade-up animate-delay-300">
@@ -182,7 +185,7 @@ export default function HomePage() {
               {ctaIsInternal ? (
                 <Link
                   to={ctaHref}
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:bg-brand-50"
+                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-white to-brand-50 px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:brightness-105"
                 >
                   {ctaLabel}
                   <ArrowRight
@@ -193,7 +196,7 @@ export default function HomePage() {
               ) : (
                 <a
                   href={ctaHref}
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:bg-brand-50"
+                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-white to-brand-50 px-7 py-3.5 font-semibold text-brand-900 shadow-lg shadow-black/20 transition hover:brightness-105"
                 >
                   {ctaLabel}
                   <ArrowRight
@@ -211,28 +214,23 @@ export default function HomePage() {
             </div>
 
             {/* Stats */}
-            <div className="mt-10 flex flex-wrap items-center justify-start gap-x-6 gap-y-3 text-sm text-brand-200/90 fade-up animate-delay-500">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white">{stats.books}+</span>
-                <span>Study Materials</span>
-              </div>
-              <span className="hidden text-brand-400/50 sm:inline">•</span>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white">{stats.rooms}+</span>
-                <span>Laboratory Rooms</span>
-              </div>
-              <span className="hidden text-brand-400/50 sm:inline">•</span>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white">{stats.buildings}</span>
-                <span>Buildings Mapped</span>
-              </div>
-              <span className="hidden text-brand-400/50 sm:inline">•</span>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white">
-                  {stats.items_returned}+
-                </span>
-                <span>Items Returned</span>
-              </div>
+            <div className="mt-10 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4 fade-up animate-delay-500">
+              {[
+                { value: `${stats.books}+`, label: 'Study Materials' },
+                { value: `${stats.rooms}+`, label: 'Laboratory Rooms' },
+                { value: `${stats.buildings}`, label: 'Buildings Mapped' },
+                { value: `${stats.items_returned}+`, label: 'Items Returned' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm"
+                >
+                  <p className="text-xl font-bold text-white">{stat.value}</p>
+                  <p className="mt-0.5 text-xs font-medium text-brand-100/80">
+                    {stat.label}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -243,9 +241,9 @@ export default function HomePage() {
                 <Link
                   key={portal.to}
                   to={portal.to}
-                  className="group flex items-center gap-4 rounded-2xl border border-white/15 bg-brand-950/60 p-4 backdrop-blur-md transition-colors duration-200 hover:border-white/30 hover:bg-brand-900/75"
+                  className="group flex items-center gap-4 rounded-2xl border border-white/15 bg-brand-950/60 p-4 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-brand-900/75 hover:shadow-lg hover:shadow-black/20"
                 >
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-100 ring-1 ring-white/15 transition group-hover:bg-white group-hover:text-brand-900">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-100 ring-1 ring-white/15 transition group-hover:bg-gradient-to-br group-hover:from-brand-400 group-hover:to-brand-600 group-hover:text-white">
                     <PortalIcon className="h-5 w-5" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -348,7 +346,10 @@ export default function HomePage() {
               aria-hidden
               className="absolute inset-0 h-full w-full object-cover"
             />
-            <div aria-hidden className="absolute inset-0 bg-brand-900/95" />
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-gradient-to-br from-brand-900/95 via-brand-800/90 to-brand-700/85"
+            />
             <div className="relative">
               <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
                 Give feedback to our sub-organizations and partners

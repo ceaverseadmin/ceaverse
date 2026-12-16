@@ -75,19 +75,19 @@ export default function Navbar() {
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `relative inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition duration-200 lg:gap-2 lg:px-3.5 lg:text-sm ${
       isActive
-        ? 'bg-white/10 text-white ring-1 ring-white/10'
+        ? 'bg-white/15 text-white ring-1 ring-white/20 after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-white'
         : 'text-white/75 hover:bg-white/10 hover:text-white'
     }`
 
   const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
       isActive
-        ? 'bg-white/10 text-white'
+        ? 'bg-white/15 text-white ring-1 ring-white/15'
         : 'text-white/75 hover:bg-white/5 hover:text-white'
     }`
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-800/60 bg-brand-700/90 shadow-lg shadow-brand-950/10 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-gradient-to-r from-brand-900 via-brand-800 to-brand-600 shadow-lg shadow-brand-950/20 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <div
           className="flex min-w-0 cursor-pointer items-center gap-2.5 font-semibold text-white"
@@ -162,7 +162,7 @@ export default function Navbar() {
         <div
           id="mobile-nav-menu"
           ref={menuRef}
-          className="border-t border-white/10 bg-brand-800/95 px-4 py-3 backdrop-blur md:hidden"
+          className="border-t border-white/10 bg-gradient-to-b from-brand-800/95 to-brand-900/95 px-4 py-3 backdrop-blur md:hidden"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {links.map((link) => {
