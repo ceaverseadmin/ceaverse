@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const links = [
   { to: '/admin/dashboard', label: 'Dashboard', end: true, icon: LayoutDashboard },
@@ -37,6 +38,7 @@ const links = [
 ]
 
 export default function AdminLayout() {
+  useDocumentTitle('Admin')
   const { user, logout, isSuperAdmin } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)

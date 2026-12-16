@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Compass } from 'lucide-react'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { buttonPrimaryClass } from '../lib/ui'
 
 export default function NotFoundPage() {
+  useDocumentTitle('Page not found')
   return (
     <div className="relative mx-auto flex max-w-xl flex-col items-center overflow-hidden px-4 py-24 text-center">
       <div
@@ -19,10 +22,7 @@ export default function NotFoundPage() {
         <p className="mt-2 text-slate-600">
           The page you're looking for doesn't exist or has moved.
         </p>
-        <Link
-          to="/"
-          className="mt-8 inline-block rounded-xl bg-brand-600 px-5 py-2.5 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
-        >
+        <Link to="/" className={`${buttonPrimaryClass} mt-8 px-6`}>
           Back to home
         </Link>
       </div>

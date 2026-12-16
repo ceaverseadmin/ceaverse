@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { AdminTablePageSkeleton } from '../components/AdminSkeletons'
-import { ErrorState } from '../components/Feedback'
+import { EmptyState, ErrorState } from '../components/Feedback'
 import { categoryLabel, formatDate, titleCase } from '../lib/format'
 import {
   deleteLostFoundItem,
@@ -9,9 +9,15 @@ import {
   updateLostFoundItem,
 } from '../lib/adminServices'
 import type { AdminLostFoundItem } from '../lib/adminServices'
-import { tableContainerClass } from '../lib/ui'
+import { filterPillClass, inputClass, tableContainerClass } from '../lib/ui'
+import { useToast } from '../lib/toast'
 
 const statuses = ['open', 'matched', 'resolved', 'closed']
+
+const statusFilters = [
+  { value: '', label: 'All' },
+  ...statuses.map((s) => ({ value: s, label: titleCase(s) })),
+]
 
 function toLocalInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -65,26 +71,44 @@ function TurnoverControl({
 
 export default function LostFoundAdminPage() {
   const queryClient = useQueryClient()
+  const toast = useToast()
+  const [statusFilter, setStatusFilter] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['admin-lost-found'],
-    queryFn: fetchLostFoundAdmin,
+    queryKey: ['admin-lost-found', statusFilter, typeFilter],
+    queryFn: () =>
+      fetchLostFoundAdmin({
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(typeFilter ? { item_type: typeFilter } : {}),
+      }),
   })
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ['admin-lost-found'] })
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       updateLostFoundItem(id, { status }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-lost-found'] }),
+    onSuccess: invalidate,
   })
 
   const turnoverMutation = useMutation({
     mutationFn: ({ id, turnedOverAt }: { id: string; turnedOverAt: string }) =>
       updateLostFoundItem(id, { turned_over_at: turnedOverAt }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-lost-found'] }),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Marked as turned over.')
+    },
+    onError: () => toast.error('Could not mark as turned over.'),
   })
 
   const removeMutation = useMutation({
     mutationFn: deleteLostFoundItem,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-lost-found'] }),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Report deleted.')
+    },
+    onError: () => toast.error('Could not delete the report.'),
   })
 
   if (isLoading) return <AdminTablePageSkeleton columns={6} rows={6} />
@@ -95,6 +119,29 @@ export default function LostFoundAdminPage() {
     <div className="p-4 sm:p-8">
       <h1 className="text-2xl font-bold text-slate-900">Lost &amp; Found</h1>
       <p className="mt-1 text-slate-500">Review and manage student reports.</p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {statusFilters.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => setStatusFilter(option.value)}
+            className={filterPillClass(statusFilter === option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className={`${inputClass} w-auto`}
+          aria-label="Filter by type"
+        >
+          <option value="">All types</option>
+          <option value="lost">Lost</option>
+          <option value="found">Found</option>
+        </select>
+      </div>
 
       <div className={`mt-6 ${tableContainerClass}`}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -196,7 +243,14 @@ export default function LostFoundAdminPage() {
           </tbody>
         </table>
         {data.results.length === 0 && (
-          <p className="p-6 text-center text-slate-500">No reports yet.</p>
+          <EmptyState
+            title="No reports"
+            description={
+              statusFilter || typeFilter
+                ? 'No reports match the current filters.'
+                : 'No reports yet.'
+            }
+          />
         )}
       </div>
     </div>

@@ -4,7 +4,15 @@ import { ChevronDown, Search } from 'lucide-react'
 import { AdminTablePageSkeleton } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
 import { Modal } from '../components/Modal'
-import { categoryLabel, mergeCategoryOptions, type CategoryOption } from '../lib/format'
+import {
+  categoryLabel,
+  formatDate,
+  formatDuration,
+  formatViewCount,
+  formatYear,
+  mergeCategoryOptions,
+  type CategoryOption,
+} from '../lib/format'
 import { fetchEmbedMetadata, getEmbedInfo } from '../lib/embed'
 import {
   createBook,
@@ -540,6 +548,24 @@ function BookForm({
     }
   }
 
+  const resultMeta = (result: YoutubeSearchResult | BookSearchResult): string[] => {
+    if (importSource === 'youtube') {
+      const yt = result as YoutubeSearchResult
+      return [
+        yt.duration ? formatDuration(yt.duration) : '',
+        yt.published_at ? formatDate(yt.published_at) : '',
+        yt.view_count != null ? `${formatViewCount(yt.view_count)} views` : '',
+      ].filter(Boolean)
+    }
+    const book = result as BookSearchResult
+    return [
+      book.publisher || '',
+      book.published_date ? formatYear(book.published_date) : '',
+      book.page_count ? `${book.page_count} pages` : '',
+      book.average_rating != null ? `★ ${book.average_rating.toFixed(1)}` : '',
+    ].filter(Boolean)
+  }
+
   const applyImportResult = (result: YoutubeSearchResult | BookSearchResult) => {
     setForm((prev) => ({
       ...prev,
@@ -648,6 +674,11 @@ function BookForm({
                     <p className="truncate text-xs text-slate-500">
                       {result.author || 'Unknown author'}
                     </p>
+                    {resultMeta(result).length > 0 && (
+                      <p className="truncate text-xs text-slate-400">
+                        {resultMeta(result).join(' · ')}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"

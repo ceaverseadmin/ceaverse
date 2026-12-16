@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { ErrorState, PageHeader } from '../components/Feedback'
 import { submitLostFound } from '../lib/services'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useToast } from '../lib/toast'
 import { toUploadableImages } from '../lib/images'
 import {
   buttonPrimaryClass,
@@ -37,9 +39,11 @@ const initialForm = {
 const inputClass = `${baseInputClass} mt-1`
 
 export default function LostFoundSubmitPage() {
+  useDocumentTitle('Report an item')
   const [form, setForm] = useState(initialForm)
   const [images, setImages] = useState<File[]>([])
   const [submitted, setSubmitted] = useState(false)
+  const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -48,6 +52,10 @@ export default function LostFoundSubmitPage() {
     onSuccess: () => {
       setSubmitted(true)
       queryClient.invalidateQueries({ queryKey: ['lost-found'] })
+      toast.success('Report submitted — it is now visible in Lost & Found.')
+    },
+    onError: () => {
+      toast.error('Could not submit your report. Please try again.')
     },
   })
 
@@ -109,6 +117,9 @@ export default function LostFoundSubmitPage() {
         onSubmit={handleSubmit}
         className="mt-8 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-8"
       >
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+          Item details
+        </p>
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-slate-700">
@@ -221,6 +232,12 @@ export default function LostFoundSubmitPage() {
           )}
         </div>
 
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+          Contact
+        </p>
+        <p className="-mt-3 text-xs text-slate-500">
+          Shown only inside the item's detail view — never on the public list.
+        </p>
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-slate-700">

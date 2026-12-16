@@ -136,6 +136,9 @@ export interface YoutubeSearchResult {
   author: string
   thumbnail: string
   url: string
+  duration?: string
+  published_at?: string
+  view_count?: number | null
 }
 
 export interface BookSearchResult {
@@ -145,6 +148,12 @@ export interface BookSearchResult {
   description: string
   thumbnail: string
   url: string
+  publisher?: string
+  published_date?: string
+  page_count?: number | null
+  categories?: string[]
+  average_rating?: number | null
+  ratings_count?: number | null
 }
 
 // ---------------------------------------------------------------------------

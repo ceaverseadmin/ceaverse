@@ -1,11 +1,5 @@
 export interface EmbedInfo {
-  provider:
-    | 'youtube'
-    | 'vimeo'
-    | 'tiktok'
-    | 'dailymotion'
-    | 'facebook'
-    | 'gdrive'
+  provider: 'youtube' | 'vimeo' | 'tiktok' | 'dailymotion' | 'facebook' | 'gdrive'
   providerLabel: string
   embedUrl: string
   thumbnailUrl?: string

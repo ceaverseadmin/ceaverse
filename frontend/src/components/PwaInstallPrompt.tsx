@@ -35,12 +35,9 @@ export default function PwaInstallPrompt() {
         <Download className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-slate-900">
-          Install CEAVERSE
-        </p>
+        <p className="text-sm font-semibold text-slate-900">Install CEAVERSE</p>
         <p className="mt-1 text-xs leading-relaxed text-slate-600">
-          Get the full app experience with offline access and quick home screen
-          launch.
+          Get the full app experience with offline access and quick home screen launch.
         </p>
         <div className="mt-3 flex items-center gap-2">
           <button

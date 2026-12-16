@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Building2, FileText, Layers3, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BuildingGallery } from '../components/BuildingGallery'
 import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
@@ -13,6 +13,7 @@ import {
   RoomListSkeleton,
 } from '../components/PublicSkeletons'
 import { categoryLabel } from '../lib/format'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { fetchBuilding, fetchBuildings, fetchLocations } from '../lib/services'
 import { inputClass, selectClass } from '../lib/ui'
 import type { RoomLocation } from '../lib/types'
@@ -33,12 +34,39 @@ const categoryOptions = [
 const pagerClass =
   'rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-600 transition enabled:hover:bg-slate-50 disabled:opacity-40'
 
+const categoryChipColors: Record<string, string> = {
+  classroom: 'bg-sky-100 text-sky-800',
+  laboratory: 'bg-violet-100 text-violet-800',
+  office: 'bg-slate-200 text-slate-700',
+  service: 'bg-amber-100 text-amber-800',
+  entrance: 'bg-emerald-100 text-emerald-800',
+  restroom: 'bg-cyan-100 text-cyan-800',
+  other: 'bg-slate-100 text-slate-600',
+}
+
 function floorText(floor: string) {
   if (!floor) return '—'
   return /^\d+$/.test(floor) ? `Floor ${floor}` : floor
 }
 
+function highlightMatch(text: string, term: string) {
+  const trimmed = term.trim()
+  if (!trimmed) return text
+  const index = text.toLowerCase().indexOf(trimmed.toLowerCase())
+  if (index === -1) return text
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark className="rounded bg-accent-200/70 px-0.5 text-inherit">
+        {text.slice(index, index + trimmed.length)}
+      </mark>
+      {text.slice(index + trimmed.length)}
+    </>
+  )
+}
+
 export default function NavigatePage() {
+  useDocumentTitle('Navigate')
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedRoom, setSelectedRoom] = useState<RoomLocation | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -109,6 +137,73 @@ export default function NavigatePage() {
   )
   const selectedRoomImages = selectedRoom?.images ?? []
 
+  // Ctrl/Cmd+K focuses the room search.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        document.getElementById('navigate-search')?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const renderLocation = (location: RoomLocation) => {
+    const meta = [
+      allMode
+        ? (buildingNameById.get(location.building) ?? location.building_name)
+        : null,
+      location.code || null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    return (
+      <li key={location.id}>
+        <button
+          type="button"
+          onClick={() => {
+            setLightboxIndex(null)
+            setSelectedRoom(location)
+          }}
+          className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-slate-50 sm:flex-nowrap sm:px-6"
+        >
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <p className="font-medium text-slate-900">
+              {highlightMatch(location.name, search)}
+            </p>
+            {meta && <p className="truncate text-xs text-slate-500">{meta}</p>}
+          </div>
+          {location.floor && (
+            <p className="text-sm text-slate-600 sm:w-24 sm:shrink-0">
+              {floorText(location.floor)}
+            </p>
+          )}
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-medium sm:w-28 sm:shrink-0 sm:text-center ${
+              categoryChipColors[location.category] ?? 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {categoryLabel(location.category)}
+          </span>
+        </button>
+      </li>
+    )
+  }
+
+  const locationGroups = (() => {
+    if (!allMode || !data) return null
+    const groups = new Map<string, RoomLocation[]>()
+    for (const location of data.results) {
+      const name =
+        buildingNameById.get(location.building) ?? location.building_name ?? 'Other'
+      const list = groups.get(name) ?? []
+      list.push(location)
+      groups.set(name, list)
+    }
+    return [...groups.entries()]
+  })()
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <PageHeader
@@ -124,11 +219,12 @@ export default function NavigatePage() {
             aria-hidden
           />
           <input
+            id="navigate-search"
             type="search"
             value={search}
             onChange={(e) => setParam('search', e.target.value, true)}
-            placeholder="Search a room, office, or building…"
-            className={`${inputClass} py-2 pl-9`}
+            placeholder="Search a room, office, or building… (Ctrl+K)"
+            className={`${inputClass} py-3 pl-10`}
           />
         </div>
         <select
@@ -164,7 +260,7 @@ export default function NavigatePage() {
 
       {buildings && buildings.results.length > 0 && (
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <aside className="min-w-0">
+          <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
             <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
               Buildings
@@ -332,46 +428,22 @@ export default function NavigatePage() {
                     description="Try a different search term, category, or building."
                   />
                 </div>
+              ) : locationGroups ? (
+                <div>
+                  {locationGroups.map(([buildingName, locations]) => (
+                    <div key={buildingName}>
+                      <p className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:px-6">
+                        {buildingName}
+                      </p>
+                      <ul className="divide-y divide-slate-100">
+                        {locations.map(renderLocation)}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <ul className="divide-y divide-slate-100">
-                  {data?.results.map((location) => {
-                    const meta = [
-                      allMode
-                        ? (buildingNameById.get(location.building) ??
-                          location.building_name)
-                        : null,
-                      location.code || null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')
-                    return (
-                      <li key={location.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setLightboxIndex(null)
-                            setSelectedRoom(location)
-                          }}
-                          className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-slate-50 sm:flex-nowrap sm:px-6"
-                        >
-                          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-                            <p className="font-medium text-slate-900">
-                              {location.name}
-                            </p>
-                            {meta && (
-                              <p className="truncate text-xs text-slate-400">{meta}</p>
-                            )}
-                          </div>
-                          <p className="text-sm text-slate-500 sm:w-24 sm:shrink-0">
-                            {floorText(location.floor)}
-                          </p>
-                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 sm:w-28 sm:shrink-0 sm:text-center">
-                            {categoryLabel(location.category)}
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
+                  {data?.results.map(renderLocation)}
                 </ul>
               )}
 
@@ -421,6 +493,7 @@ export default function NavigatePage() {
                 <img
                   src={selectedRoomImages[0].image}
                   alt={selectedRoom.name}
+                  loading="lazy"
                   className="h-44 w-full object-cover sm:h-52"
                 />
                 <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
@@ -440,6 +513,7 @@ export default function NavigatePage() {
                       <img
                         src={image.image}
                         alt=""
+                        loading="lazy"
                         className="h-full w-full object-cover"
                       />
                     </button>

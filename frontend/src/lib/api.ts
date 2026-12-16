@@ -178,9 +178,7 @@ export function apiErrorMessage(error: unknown): string {
     if (envelope?.errors) {
       const parts = Object.entries(envelope.errors).flatMap(([field, msgs]) =>
         flatten(msgs).map((msg) =>
-          field === 'non_field_errors' || field === 'detail'
-            ? msg
-            : `${field}: ${msg}`,
+          field === 'non_field_errors' || field === 'detail' ? msg : `${field}: ${msg}`,
         ),
       )
       if (parts.length) return parts.join(' ')

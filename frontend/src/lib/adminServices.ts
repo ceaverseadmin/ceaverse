@@ -384,9 +384,15 @@ export interface LostFoundPayload {
   is_public?: boolean
 }
 
-export async function fetchLostFoundAdmin(): Promise<Paginated<AdminLostFoundItem>> {
+export async function fetchLostFoundAdmin(
+  filters: {
+    status?: string
+    item_type?: string
+  } = {},
+): Promise<Paginated<AdminLostFoundItem>> {
   const { data } = await api.get<ApiEnvelope<Paginated<AdminLostFoundItem>>>(
     '/lost-found/admin/items/',
+    { params: filters },
   )
   return unwrap(data)
 }
@@ -421,11 +427,15 @@ export interface AdminVoiceSubmission {
   updated_at: string
 }
 
-export async function fetchVoiceSubmissions(): Promise<
-  Paginated<AdminVoiceSubmission>
-> {
+export async function fetchVoiceSubmissions(
+  filters: {
+    status?: string
+    category?: string
+  } = {},
+): Promise<Paginated<AdminVoiceSubmission>> {
   const { data } = await api.get<ApiEnvelope<Paginated<AdminVoiceSubmission>>>(
     '/voice/admin/submissions/',
+    { params: filters },
   )
   return unwrap(data)
 }

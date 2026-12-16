@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { FileText, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Book } from '../lib/types'
 import { categoryLabel } from '../lib/format'
@@ -7,31 +7,46 @@ import PdfCoverThumb from './PdfCoverThumb'
 
 export default function BookCard({ book }: { book: Book }) {
   const embed = getEmbedInfo(book.url)
+  const typeLabel = embed ? embed.providerLabel : book.file ? 'PDF' : null
 
   return (
     <Link
       to={`/library/${book.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card-hover"
     >
-      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-br from-brand-50 via-slate-50 to-slate-100 p-4">
+      <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-gradient-to-br from-brand-50 via-slate-50 to-slate-100 p-4">
+        {typeLabel && (
+          <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase backdrop-blur-sm">
+            {embed ? (
+              <Play className="h-3 w-3 fill-white" aria-hidden />
+            ) : (
+              <FileText className="h-3 w-3" aria-hidden />
+            )}
+            {typeLabel}
+          </span>
+        )}
         {embed ? (
           <EmbedPreview embed={embed} title={book.title} />
         ) : book.cover ? (
           <img
             src={book.cover}
             alt={book.title}
+            loading="lazy"
             className="h-full w-full rounded object-cover transition-transform duration-300 group-hover:scale-[1.04]"
           />
         ) : book.file ? (
-          <PdfCoverThumb url={book.file} title={book.title} width={280} />
+          <PdfCoverThumb url={book.file} title={book.title} width={640} />
         ) : (
-          <span className="text-5xl font-bold text-brand-200 transition group-hover:text-brand-300">
-            {book.title.charAt(0).toUpperCase()}
-          </span>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-4 text-center">
+            <FileText className="h-8 w-8 text-brand-200" aria-hidden />
+            <span className="line-clamp-3 text-sm font-semibold text-white">
+              {book.title}
+            </span>
+          </div>
         )}
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <span className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">
+        <span className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
           {categoryLabel(book.category)}
         </span>
         <h3 className="font-semibold break-words text-slate-900 transition-colors group-hover:text-brand-700">
@@ -45,8 +60,12 @@ export default function BookCard({ book }: { book: Book }) {
             {book.description}
           </p>
         )}
-        {book.pages != null && (
-          <p className="mt-2 text-xs text-slate-400">{book.pages} pages</p>
+        {(book.year_level || book.course || book.pages != null) && (
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+            {book.year_level && <span>{book.year_level} Year</span>}
+            {book.course && <span>{book.course}</span>}
+            {book.pages != null && <span>{book.pages} pages</span>}
+          </p>
         )}
       </div>
     </Link>
@@ -74,7 +93,7 @@ function EmbedPreview({
           <span className="text-sm font-semibold tracking-wide text-white/90">
             {embed.providerLabel}
           </span>
-          <span className="text-[11px] uppercase tracking-widest text-white/50">
+          <span className="text-xs uppercase tracking-widest text-white/50">
             Video resource
           </span>
         </div>
@@ -84,11 +103,6 @@ function EmbedPreview({
           <Play className="ml-0.5 h-5 w-5 fill-brand-700 text-brand-700" aria-hidden />
         </span>
       </div>
-      {embed.providerLabel !== 'YouTube' && embed.thumbnailUrl && (
-        <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-          {embed.providerLabel}
-        </span>
-      )}
     </div>
   )
 }

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Megaphone, Plus } from 'lucide-react'
+import { Megaphone, Send, ShieldCheck } from 'lucide-react'
 import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
 import { Modal } from '../components/Modal'
 import { VoicePageSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
 import { fetchVoiceWall, submitVoice } from '../lib/services'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useToast } from '../lib/toast'
 import {
   buttonPrimaryClass,
   buttonSecondaryClass,
@@ -15,12 +17,14 @@ import {
 } from '../lib/ui'
 
 const categories = [
-  { value: 'ccf', label: 'CCF (Cea Confession File)' },
-  { value: 'suggestion', label: 'Suggestion' },
-  { value: 'compliment', label: 'Compliment' },
-  { value: 'concern', label: 'Concern' },
-  { value: 'shoutout', label: 'Shoutout' },
+  { value: 'ccf', label: 'Confession', hint: 'Cea Confession File (CCF)' },
+  { value: 'suggestion', label: 'Suggestion', hint: undefined },
+  { value: 'compliment', label: 'Compliment', hint: undefined },
+  { value: 'concern', label: 'Concern', hint: undefined },
+  { value: 'shoutout', label: 'Shoutout', hint: undefined },
 ]
+
+const MAX_CONTENT_LENGTH = 1000
 
 const categoryColors: Record<string, string> = {
   ccf: 'bg-rose-100 text-rose-700',
@@ -31,12 +35,15 @@ const categoryColors: Record<string, string> = {
 }
 
 export default function VoicePage() {
-  const [category, setCategory] = useState('suggestion')
+  useDocumentTitle('Student Voice')
+  const [category, setCategory] = useState('')
   const [composeOpen, setComposeOpen] = useState(false)
   const [composeCategory, setComposeCategory] = useState('suggestion')
   const [composeName, setComposeName] = useState('')
   const [composeContent, setComposeContent] = useState('')
+  const [honeypot, setHoneypot] = useState('')
   const [posted, setPosted] = useState(false)
+  const toast = useToast()
   const queryClient = useQueryClient()
 
   const { data, isLoading, isError } = useQuery({
@@ -54,11 +61,24 @@ export default function VoicePage() {
       setComposeName('')
       setComposeContent('')
       mutation.reset()
+      toast.success('Submitted for review — it will appear on the wall once approved.')
+    },
+    onError: () => {
+      toast.error('Could not submit your message. Please try again.')
     },
   })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    // Honeypot: bots fill hidden fields — pretend success and drop it.
+    if (honeypot) {
+      setComposeOpen(false)
+      setPosted(true)
+      setComposeName('')
+      setComposeContent('')
+      setHoneypot('')
+      return
+    }
     mutation.mutate({
       category: composeCategory,
       content: composeContent,
@@ -68,6 +88,7 @@ export default function VoicePage() {
 
   const openCompose = () => {
     mutation.reset()
+    setHoneypot('')
     setComposeOpen(true)
   }
 
@@ -79,11 +100,16 @@ export default function VoicePage() {
         subtitle="Share your thoughts with the council. Messages appear after review."
         actions={
           <button type="button" onClick={openCompose} className={buttonPrimaryClass}>
-            <Plus className="h-4 w-4" aria-hidden />
-            New
+            <Send className="h-4 w-4" aria-hidden />
+            Share a message
           </button>
         }
       />
+
+      <p className="mt-4 flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50/70 px-4 py-2.5 text-sm text-brand-800">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+        Posts are anonymous and reviewed before publishing.
+      </p>
 
       {posted && (
         <p className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
@@ -93,10 +119,11 @@ export default function VoicePage() {
       )}
 
       <div className="mt-6 flex flex-wrap gap-2">
-        {[{ value: '', label: 'All' }, ...categories].map((c) => (
+        {[{ value: '', label: 'All', hint: undefined }, ...categories].map((c) => (
           <button
             key={c.value}
             onClick={() => setCategory(c.value)}
+            title={c.hint}
             className={filterPillClass(category === c.value)}
           >
             {c.label}
@@ -110,7 +137,7 @@ export default function VoicePage() {
         <div className="mt-6">
           <EmptyState
             title="No published messages yet"
-            description="Your message could be the first — share what's on your mind."
+            description="Posts are anonymous and reviewed before publishing — yours could be the first."
           />
         </div>
       )}
@@ -144,8 +171,19 @@ export default function VoicePage() {
       </div>
 
       {composeOpen && (
-        <Modal title="New message" onClose={() => setComposeOpen(false)} size="md">
+        <Modal title="Share a message" onClose={() => setComposeOpen(false)} size="md">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Honeypot — hidden from users, filled by bots */}
+            <input
+              type="text"
+              name="website"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
             {mutation.isError && (
               <ErrorState
                 message={
@@ -163,6 +201,7 @@ export default function VoicePage() {
                     type="button"
                     key={c.value}
                     onClick={() => setComposeCategory(c.value)}
+                    title={c.hint}
                     className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
                       composeCategory === c.value
                         ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30'
@@ -181,15 +220,21 @@ export default function VoicePage() {
               >
                 Message
               </label>
-              <textarea
-                id="voice-content"
-                required
-                value={composeContent}
-                onChange={(e) => setComposeContent(e.target.value)}
-                rows={4}
-                placeholder="Write your message…"
-                className={`${textareaClass} mt-1`}
-              />
+              <div className="mt-1 flex items-start justify-between gap-3">
+                <textarea
+                  id="voice-content"
+                  required
+                  value={composeContent}
+                  onChange={(e) => setComposeContent(e.target.value)}
+                  rows={4}
+                  maxLength={MAX_CONTENT_LENGTH}
+                  placeholder="Write your message…"
+                  className={`${textareaClass} flex-1`}
+                />
+              </div>
+              <p className="mt-1 text-right text-xs text-slate-400">
+                {composeContent.length}/{MAX_CONTENT_LENGTH}
+              </p>
             </div>
             <div>
               <label

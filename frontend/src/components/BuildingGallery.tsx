@@ -38,6 +38,7 @@ export function BuildingGallery({ images, alt }: { images: string[]; alt: string
         <img
           src={images[safeIndex]}
           alt={alt}
+          loading="lazy"
           className="h-full w-full object-contain"
         />
         {images.length > 1 && (

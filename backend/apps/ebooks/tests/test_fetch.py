@@ -51,7 +51,7 @@ class TestYoutubeSearch:
 
     def test_returns_mapped_results(self, api_client, admin_headers, settings):
         settings.YOUTUBE_API_KEY = "test-key"
-        payload = {
+        search_payload = {
             "items": [
                 {
                     "id": {"videoId": "abc123"},
@@ -66,8 +66,21 @@ class TestYoutubeSearch:
                 {"id": {}, "snippet": {}},  # skipped: no videoId
             ]
         }
+        videos_payload = {
+            "items": [
+                {
+                    "id": "abc123",
+                    "snippet": {"publishedAt": "2024-01-15T10:30:00Z"},
+                    "contentDetails": {"duration": "PT12M34S"},
+                    "statistics": {"viewCount": "1520000"},
+                }
+            ]
+        }
         with patch("ebooks.views.requests.get") as mock_get:
-            mock_get.return_value = _mock_response(payload)
+            mock_get.side_effect = [
+                _mock_response(search_payload),
+                _mock_response(videos_payload),
+            ]
             response = api_client.get(
                 YOUTUBE_URL, {"q": "circuits"}, **admin_headers
             )
@@ -78,11 +91,44 @@ class TestYoutubeSearch:
         assert results[0]["author"] == "EACSC"
         assert results[0]["url"] == "https://www.youtube.com/watch?v=abc123"
         assert results[0]["thumbnail"].endswith("mq.jpg")
+        assert results[0]["duration"] == "PT12M34S"
+        assert results[0]["published_at"] == "2024-01-15T10:30:00Z"
+        assert results[0]["view_count"] == 1520000
 
-        call = mock_get.call_args
+        call = mock_get.call_args_list[0]
         assert call.kwargs["params"]["key"] == "test-key"
         assert call.kwargs["params"]["videoEmbeddable"] == "true"
         assert call.kwargs["params"]["q"] == "circuits"
+
+    def test_video_details_failure_still_returns_results(
+        self, api_client, admin_headers, settings
+    ):
+        settings.YOUTUBE_API_KEY = "test-key"
+        search_payload = {
+            "items": [
+                {
+                    "id": {"videoId": "abc123"},
+                    "snippet": {
+                        "title": "Circuits Lecture",
+                        "channelTitle": "EACSC",
+                        "thumbnails": {},
+                    },
+                }
+            ]
+        }
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.side_effect = [
+                _mock_response(search_payload),
+                _mock_response({}, status_code=403),
+            ]
+            response = api_client.get(
+                YOUTUBE_URL, {"q": "circuits"}, **admin_headers
+            )
+        assert response.status_code == status.HTTP_200_OK
+        results = env(response)["data"]["results"]
+        assert len(results) == 1
+        assert results[0]["title"] == "Circuits Lecture"
+        assert "view_count" not in results[0]
 
     def test_upstream_error(self, api_client, admin_headers, settings):
         settings.YOUTUBE_API_KEY = "test-key"
@@ -111,6 +157,12 @@ class TestGoogleBooksSearch:
                         "description": "A textbook",
                         "imageLinks": {"thumbnail": "https://books.google.com/t.jpg"},
                         "previewLink": "https://books.google.com/preview",
+                        "publisher": "Tech Press",
+                        "publishedDate": "2020-05",
+                        "pageCount": 640,
+                        "categories": ["Engineering", "Mathematics"],
+                        "averageRating": 4.5,
+                        "ratingsCount": 120,
                     },
                 }
             ]
@@ -126,6 +178,12 @@ class TestGoogleBooksSearch:
         assert results[0]["title"] == "Engineering Mathematics"
         assert results[0]["author"] == "Smith, Jones"
         assert results[0]["url"] == "https://books.google.com/preview"
+        assert results[0]["publisher"] == "Tech Press"
+        assert results[0]["published_date"] == "2020-05"
+        assert results[0]["page_count"] == 640
+        assert results[0]["categories"] == ["Engineering", "Mathematics"]
+        assert results[0]["average_rating"] == 4.5
+        assert results[0]["ratings_count"] == 120
         call = mock_get.call_args
         assert "key" not in call.kwargs["params"]
 

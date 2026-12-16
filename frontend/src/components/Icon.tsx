@@ -1,4 +1,14 @@
-import { Book, Search, MessageSquare, Compass, Mail, Phone, Download, ArrowRight, type LucideIcon } from 'lucide-react'
+import {
+  Book,
+  Search,
+  MessageSquare,
+  Compass,
+  Mail,
+  Phone,
+  Download,
+  ArrowRight,
+  type LucideIcon,
+} from 'lucide-react'
 
 // Icon mapping from icon names to Lucide React components
 const iconMap: Record<string, LucideIcon> = {

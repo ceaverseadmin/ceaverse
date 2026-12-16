@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { ErrorState, EmptyState, PageHeader } from '../components/Feedback'
 import { ImageLightbox } from '../components/ImageLightbox'
 import { Modal } from '../components/Modal'
 import { LostFoundPageSkeleton } from '../components/PublicSkeletons'
+import { useToast } from '../lib/toast'
 import { categoryLabel, formatDate, titleCase } from '../lib/format'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import {
   claimLostFound,
   fetchLostFound,
@@ -48,6 +50,7 @@ const founderYearLevels = [
 ]
 
 export default function LostFoundPage() {
+  useDocumentTitle('Lost & Found')
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<LostFoundItem | null>(null)
   const [reportingFound, setReportingFound] = useState<LostFoundItem | null>(null)
@@ -57,18 +60,29 @@ export default function LostFoundPage() {
     index: number
   } | null>(null)
   const queryClient = useQueryClient()
+  const toast = useToast()
   const active = filters.find((f) => f.value === filter) ?? filters[0]
+  const isResolvedFilter = filter === 'claimed' || filter === 'turned_over'
   const { data, isLoading, isError } = useQuery({
     queryKey: ['lost-found', active.value],
     queryFn: () => fetchLostFound(active.params),
     staleTime: 60_000,
   })
 
+  // Claimed and turned-over items live under their own filters, not "All".
+  const visibleItems = data?.filter(
+    (item) => isResolvedFilter || (item.status !== 'resolved' && !item.turned_over_at),
+  )
+
   const claimMutation = useMutation({
     mutationFn: claimLostFound,
     onSuccess: () => {
       setSelected(null)
       queryClient.invalidateQueries({ queryKey: ['lost-found'] })
+      toast.success('Marked as claimed.')
+    },
+    onError: () => {
+      toast.error('Could not mark this item as claimed. Please try again.')
     },
   })
 
@@ -99,6 +113,10 @@ export default function LostFoundPage() {
       setReportingFound(null)
       if (selected?.id === updated.id) setSelected(updated)
       queryClient.invalidateQueries({ queryKey: ['lost-found'] })
+      toast.success('Founder details saved.')
+    },
+    onError: () => {
+      toast.error('Could not submit founder details. Please try again.')
     },
   })
 
@@ -107,6 +125,10 @@ export default function LostFoundPage() {
     onSuccess: () => {
       setTurnoverTarget(null)
       queryClient.invalidateQueries({ queryKey: ['lost-found'] })
+      toast.success('Turnover request received.')
+    },
+    onError: () => {
+      toast.error('Could not submit the turnover request. Please try again.')
     },
   })
 
@@ -152,7 +174,7 @@ export default function LostFoundPage() {
 
       {isLoading && <LostFoundPageSkeleton />}
       {isError && <ErrorState message="Could not load reports." />}
-      {data && data.length === 0 && (
+      {visibleItems && visibleItems.length === 0 && (
         <div className="mt-8">
           <EmptyState
             title="No reports yet"
@@ -165,9 +187,9 @@ export default function LostFoundPage() {
           />
         </div>
       )}
-      {data && data.length > 0 && (
+      {visibleItems && visibleItems.length > 0 && (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((item) => {
+          {visibleItems.map((item) => {
             const claimed = item.status === 'resolved'
             const isMatched = item.status === 'matched'
             const canReportFound = item.item_type === 'lost' && item.status === 'open'
@@ -175,6 +197,36 @@ export default function LostFoundPage() {
             const canRequestTurnover =
               item.item_type === 'found' && !isTurnedOver && !item.turnover_requested_at
             const images = itemImages(item)
+            const statusBadges = (
+              <>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    item.item_type === 'lost'
+                      ? 'bg-brand-100 text-brand-700'
+                      : 'bg-emerald-100 text-emerald-700'
+                  }`}
+                >
+                  {titleCase(item.item_type)}
+                </span>
+                {isMatched && (
+                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                    Founder Reported
+                  </span>
+                )}
+                {claimed && (
+                  <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                    Claimed
+                    {item.claimed_at ? ` · ${formatDate(item.claimed_at)}` : ''}
+                  </span>
+                )}
+                {isTurnedOver && (
+                  <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                    Turned Over
+                    {item.turned_over_at ? ` · ${formatDate(item.turned_over_at)}` : ''}
+                  </span>
+                )}
+              </>
+            )
             return (
               <div
                 key={item.id}
@@ -196,46 +248,20 @@ export default function LostFoundPage() {
                 {images.length > 0 && (
                   <ItemImageCarousel
                     urls={images}
+                    badges={statusBadges}
                     onView={(index) => setLightbox({ urls: images, index })}
                   />
                 )}
                 <div className="flex flex-1 flex-col p-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        item.item_type === 'lost'
-                          ? 'bg-brand-100 text-brand-700'
-                          : 'bg-emerald-100 text-emerald-700'
-                      }`}
-                    >
-                      {titleCase(item.item_type)}
-                    </span>
-                    {isMatched && (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                        Founder Reported
-                      </span>
-                    )}
-                    {claimed && (
-                      <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-                        Claimed
-                        {item.claimed_at ? ` · ${formatDate(item.claimed_at)}` : ''}
-                      </span>
-                    )}
-                    {isTurnedOver && (
-                      <span className="rounded-full bg-sky-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-                        Turned Over
-                        {item.turned_over_at
-                          ? ` · ${formatDate(item.turned_over_at)}`
-                          : ''}
-                      </span>
-                    )}
-                    <span className="ml-auto text-xs text-slate-400">
-                      {formatDate(item.date)}
-                    </span>
-                  </div>
-                  <h3 className="mt-3 font-semibold text-slate-900 transition group-hover:text-brand-700">
+                  {images.length === 0 && (
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      {statusBadges}
+                    </div>
+                  )}
+                  <h3 className="font-semibold text-slate-900 transition group-hover:text-brand-700">
                     {item.title}
                   </h3>
+                  <p className="mt-1 text-xs text-slate-500">{formatDate(item.date)}</p>
                   {item.description && (
                     <p className="mt-2 line-clamp-2 text-sm text-slate-600">
                       <span className="font-medium text-slate-700">Description:</span>{' '}
@@ -244,6 +270,7 @@ export default function LostFoundPage() {
                   )}
                   <ItemDetailsList
                     item={item}
+                    showContact={false}
                     className="mt-auto space-y-1 border-t border-slate-100 pt-3"
                   />
                   {canReportFound && (
@@ -362,9 +389,11 @@ function itemImages(item: LostFoundItem): string[] {
 
 function ItemImageCarousel({
   urls,
+  badges,
   onView,
 }: {
   urls: string[]
+  badges?: ReactNode
   onView: (index: number) => void
 }) {
   const [index, setIndex] = useState(0)
@@ -373,6 +402,11 @@ function ItemImageCarousel({
 
   return (
     <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+      {badges && (
+        <div className="absolute top-2 left-2 z-10 flex max-w-[calc(100%-3rem)] flex-wrap gap-1.5">
+          {badges}
+        </div>
+      )}
       <img
         src={urls[safeIndex]}
         alt=""
@@ -407,7 +441,7 @@ function ItemImageCarousel({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white">
+          <span className="absolute right-2 bottom-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
             {safeIndex + 1}/{urls.length}
           </span>
         </>
@@ -419,10 +453,12 @@ function ItemImageCarousel({
 function ItemDetailsList({
   item,
   linkContact = false,
+  showContact = true,
   className = '',
 }: {
   item: LostFoundItem
   linkContact?: boolean
+  showContact?: boolean
   className?: string
 }) {
   const locationLabel = item.item_type === 'lost' ? 'Lost at' : 'Found at'
@@ -438,7 +474,7 @@ function ItemDetailsList({
 
   return (
     <div className={`space-y-3 text-sm ${className}`}>
-      {(item.contact_name || item.contact_email) && (
+      {showContact && (item.contact_name || item.contact_email) && (
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             {ownerLabel}
@@ -464,7 +500,7 @@ function ItemDetailsList({
           </p>
         </div>
       )}
-      {founderText && (
+      {showContact && founderText && (
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
             Founder
@@ -730,6 +766,7 @@ function ItemDetailModal({
               <img
                 src={images[0]}
                 alt={item.title}
+                loading="lazy"
                 onClick={() => onViewImage(0)}
                 className={`h-64 w-full cursor-zoom-in object-cover sm:h-80 ${
                   claimed ? 'opacity-60' : ''

@@ -4,8 +4,10 @@ import { emptyStateClass, eyebrowClass } from '../lib/ui'
 
 export function ErrorState({
   message = 'Something went wrong.',
+  action,
 }: {
   message?: string
+  action?: ReactNode
 }) {
   return (
     <div
@@ -13,7 +15,10 @@ export function ErrorState({
       className="flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50/80 p-4 text-sm text-brand-800"
     >
       <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden />
-      <p>{message}</p>
+      <div className="min-w-0 flex-1">
+        <p>{message}</p>
+        {action && <div className="mt-2">{action}</div>}
+      </div>
     </div>
   )
 }

@@ -10,10 +10,12 @@ import {
   Map,
   MessageSquareText,
   PackageSearch,
+  Send,
   Target,
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { LogoMarquee } from '../components/LogoMarquee'
 import { OrgFeedbackModal } from '../components/OrgFeedbackModal'
 import { ErrorState } from '../components/Feedback'
@@ -96,7 +98,7 @@ function FeatureColumn({
   content: string
 }) {
   return (
-    <div className="group">
+    <div className="group h-full rounded-2xl border border-slate-200 bg-slate-50/70 p-6">
       <span className={`${iconTileClass} h-11 w-11`}>
         <IconComponent className="h-5 w-5" aria-hidden />
       </span>
@@ -110,6 +112,7 @@ function FeatureColumn({
 }
 
 export default function HomePage() {
+  useDocumentTitle('Home')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['landing'],
@@ -143,6 +146,14 @@ export default function HomePage() {
     buildings: 0,
     items_returned: 0,
   }
+
+  const MIN_STAT_VALUE = 5
+  const heroStats = [
+    { value: stats.books, suffix: '+', label: 'Study Materials' },
+    { value: stats.rooms, suffix: '+', label: 'Laboratory Rooms' },
+    { value: stats.buildings, suffix: '', label: 'Buildings Mapped' },
+    { value: stats.items_returned, suffix: '+', label: 'Items Returned' },
+  ].filter((stat) => stat.value >= MIN_STAT_VALUE)
 
   return (
     <div>
@@ -214,24 +225,24 @@ export default function HomePage() {
             </div>
 
             {/* Stats */}
-            <div className="mt-10 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4 fade-up animate-delay-500">
-              {[
-                { value: `${stats.books}+`, label: 'Study Materials' },
-                { value: `${stats.rooms}+`, label: 'Laboratory Rooms' },
-                { value: `${stats.buildings}`, label: 'Buildings Mapped' },
-                { value: `${stats.items_returned}+`, label: 'Items Returned' },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm"
-                >
-                  <p className="text-xl font-bold text-white">{stat.value}</p>
-                  <p className="mt-0.5 text-xs font-medium text-brand-100/80">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {heroStats.length > 0 && (
+              <div className="mt-10 flex max-w-xl flex-wrap gap-3 fade-up animate-delay-500">
+                {heroStats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm"
+                  >
+                    <p className="text-xl font-bold text-white">
+                      {stat.value}
+                      {stat.suffix}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-brand-100/80">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="space-y-3 fade-up animate-delay-300">
@@ -350,13 +361,18 @@ export default function HomePage() {
               aria-hidden
               className="absolute inset-0 bg-gradient-to-br from-brand-900/95 via-brand-800/90 to-brand-700/85"
             />
-            <div className="relative">
-              <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-                Give feedback to our sub-organizations and partners
-              </h2>
-              <p className="mt-2 max-w-xl text-brand-100">
-                Share your thoughts, suggestions, or concerns — sent anonymously.
-              </p>
+            <div className="relative flex items-start gap-4">
+              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-300 ring-1 ring-white/15 sm:inline-flex">
+                <Send className="h-5 w-5" aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+                  Give feedback to our sub-organizations and partners
+                </h2>
+                <p className="mt-2 max-w-xl text-brand-100">
+                  Share your thoughts, suggestions, or concerns — sent anonymously.
+                </p>
+              </div>
             </div>
             <div className="relative mt-6 flex flex-wrap gap-3 md:mt-0">
               <button

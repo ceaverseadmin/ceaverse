@@ -1,13 +1,16 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorState } from '../components/Feedback'
+import { Modal } from '../components/Modal'
 import PdfCoverThumb from '../components/PdfCoverThumb'
-import PdfPreview from '../components/PdfPreview'
+import PdfViewer from '../components/PdfViewer'
 import { BookDetailSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
 import { fetchBook } from '../lib/services'
 import { buttonPrimaryClass, cardClass } from '../lib/ui'
 import { getEmbedInfo } from '../lib/embed'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function EbookDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -17,6 +20,8 @@ export default function EbookDetailPage() {
     enabled: Boolean(id),
     staleTime: 10 * 60_000,
   })
+  useDocumentTitle(data?.title ?? 'Library')
+  const [pdfOpen, setPdfOpen] = useState(false)
 
   if (isLoading) return <BookDetailSkeleton />
   if (isError || !data) {
@@ -130,9 +135,18 @@ export default function EbookDetailPage() {
           <h2 className="text-xl font-bold text-slate-900">
             {embed ? 'PDF document' : 'Preview'}
           </h2>
-          <div className="mt-4">
-            <PdfPreview url={data.file} label="material" />
-          </div>
+          <button
+            type="button"
+            onClick={() => setPdfOpen(true)}
+            className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-900/30 transition hover:brightness-110"
+          >
+            Preview PDF
+          </button>
+          {pdfOpen && (
+            <Modal title={data.title} onClose={() => setPdfOpen(false)} size="xl">
+              <PdfViewer url={data.file} title={data.title} />
+            </Modal>
+          )}
         </div>
       )}
     </div>

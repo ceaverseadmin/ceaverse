@@ -20,6 +20,7 @@ from .serializers import BookSerializer
 logger = logging.getLogger(__name__)
 
 YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
+YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 GOOGLE_BOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
 EXTERNAL_API_TIMEOUT = 10
 
@@ -175,7 +176,51 @@ class YoutubeSearchView(_ExternalSearchView):
                     "url": f"https://www.youtube.com/watch?v={video_id}",
                 }
             )
+
+        details = self._video_details([r["id"] for r in results], api_key)
+        for result in results:
+            detail = details.get(result["id"])
+            if detail:
+                result.update(detail)
         return Response({"results": results})
+
+    def _video_details(self, video_ids, api_key):
+        """Fetch duration/publish date/view count for the given video ids.
+
+        Best-effort: returns an empty mapping when the videos endpoint is
+        unavailable so search results are still returned.
+        """
+        if not video_ids:
+            return {}
+        data, error = self._fetch(
+            YOUTUBE_VIDEOS_URL,
+            {
+                "part": "snippet,contentDetails,statistics",
+                "id": ",".join(video_ids),
+                "key": api_key,
+            },
+        )
+        if error:
+            logger.warning("YouTube videos detail lookup failed; returning search-only results")
+            return {}
+
+        details = {}
+        for item in data.get("items", []):
+            video_id = item.get("id")
+            if not video_id:
+                continue
+            snippet = item.get("snippet") or {}
+            stats = item.get("statistics") or {}
+            try:
+                view_count = int(stats.get("viewCount"))
+            except (TypeError, ValueError):
+                view_count = None
+            details[video_id] = {
+                "duration": (item.get("contentDetails") or {}).get("duration", ""),
+                "published_at": snippet.get("publishedAt", ""),
+                "view_count": view_count,
+            }
+        return details
 
 
 class GoogleBooksSearchView(_ExternalSearchView):
@@ -203,6 +248,18 @@ class GoogleBooksSearchView(_ExternalSearchView):
             info = item.get("volumeInfo") or {}
             links = info.get("imageLinks") or {}
             url = info.get("previewLink") or info.get("infoLink") or ""
+            try:
+                page_count = int(info.get("pageCount"))
+            except (TypeError, ValueError):
+                page_count = None
+            try:
+                ratings_count = int(info.get("ratingsCount"))
+            except (TypeError, ValueError):
+                ratings_count = None
+            try:
+                average_rating = float(info.get("averageRating"))
+            except (TypeError, ValueError):
+                average_rating = None
             results.append(
                 {
                     "id": item.get("id", ""),
@@ -211,6 +268,12 @@ class GoogleBooksSearchView(_ExternalSearchView):
                     "description": info.get("description", ""),
                     "thumbnail": links.get("thumbnail", ""),
                     "url": url,
+                    "publisher": info.get("publisher", ""),
+                    "published_date": info.get("publishedDate", ""),
+                    "page_count": page_count,
+                    "categories": info.get("categories") or [],
+                    "average_rating": average_rating,
+                    "ratings_count": ratings_count,
                 }
             )
         return Response({"results": results})

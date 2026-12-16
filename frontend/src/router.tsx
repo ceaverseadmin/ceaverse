@@ -53,6 +53,7 @@ const publicRoutes: RouteObject = {
       path: '/wayfinding',
       element: <Navigate to="/navigate" replace />,
     },
+    { path: '*', element: <NotFoundPage /> },
   ],
 }
 
@@ -96,8 +97,4 @@ const adminRoutes: RouteObject = {
   ],
 }
 
-export const router = createBrowserRouter([
-  publicRoutes,
-  adminRoutes,
-  { path: '*', element: <NotFoundPage /> },
-])
+export const router = createBrowserRouter([publicRoutes, adminRoutes])

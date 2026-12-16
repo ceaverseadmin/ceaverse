@@ -13,6 +13,25 @@
   --color-brand-900: #280808;
   --color-brand-950: #180404;
 
+  /* Warm gold accent — highlights, key CTAs, active indicators only */
+  --color-accent-50: #fdf8ec;
+  --color-accent-100: #f9eecb;
+  --color-accent-200: #f2d98f;
+  --color-accent-300: #e9bd4e;
+  --color-accent-400: #dfa51f;
+  --color-accent-500: #c9850a;
+  --color-accent-600: #a96208;
+  --color-accent-700: #854808;
+  --color-accent-800: #6d3a0d;
+  --color-accent-900: #5f320f;
+  --color-accent-950: #361806;
+
+  /* Semantic colors (single tokens; use palette utilities for tints) */
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #0369a1;
+
   --font-sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
@@ -21,6 +40,7 @@
   --shadow-card-hover:
     0 2px 4px 0 rgb(23 25 35 / 0.05), 0 16px 32px -8px rgb(23 25 35 / 0.12);
   --shadow-soft: 0 8px 24px -6px rgb(23 25 35 / 0.1);
+  --shadow-glow-maroon: 0 8px 30px -8px rgb(88 24 24 / 0.35);
 
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
