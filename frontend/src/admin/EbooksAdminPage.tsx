@@ -25,6 +25,7 @@ import {
 } from '../lib/adminServices'
 import { apiErrorMessage } from '../lib/api'
 import { toUploadableImage } from '../lib/images'
+import { useToast } from '../lib/toast'
 import type { Book, BookSearchResult, YoutubeSearchResult } from '../lib/types'
 import {
   buttonPrimaryClass,
@@ -455,6 +456,7 @@ function BookForm({
   saving: boolean
   error: string
 }) {
+  const toast = useToast()
   const [form, setForm] = useState({
     title: book?.title ?? '',
     author: book?.author ?? '',
@@ -567,6 +569,7 @@ function BookForm({
   }
 
   const applyImportResult = (result: YoutubeSearchResult | BookSearchResult) => {
+    const isYoutubeResult = importSource === 'youtube'
     setForm((prev) => ({
       ...prev,
       title: result.title || prev.title,
@@ -574,8 +577,14 @@ function BookForm({
       url: result.url || prev.url,
       description:
         ('description' in result ? result.description : '') || prev.description,
+      category: isYoutubeResult ? 'youtube' : prev.category,
     }))
     if (result.thumbnail) void applyThumbnail(result.thumbnail)
+    toast.success(
+      isYoutubeResult
+        ? 'Video details imported — category set to Youtube Resource.'
+        : 'Book details imported — review and save.',
+    )
   }
 
   const handleSubmit = (e: React.FormEvent) => {

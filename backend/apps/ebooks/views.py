@@ -114,6 +114,16 @@ class _ExternalSearchView(APIView):
             logger.warning(
                 "External resource API error %s: %s", response.status_code, response.text[:300]
             )
+            if response.status_code == 429:
+                return None, Response(
+                    {
+                        "success": False,
+                        "message": "Search is rate limited right now. Please try again in a minute.",
+                        "data": None,
+                        "errors": None,
+                    },
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
             return None, _external_error("The resource service returned an error.")
         try:
             return response.json(), None
