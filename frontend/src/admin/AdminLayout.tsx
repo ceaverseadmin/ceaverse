@@ -80,7 +80,7 @@ export default function AdminLayout() {
       >
         <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-brand-900 px-5">
           <img
-            src="/cea-logo.png"
+            src="/logos/cea-logo.png"
             alt="CEAVERSE Logo"
             className="h-8 w-8 rounded-lg ring-1 ring-white/20"
           />

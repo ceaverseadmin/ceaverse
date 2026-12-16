@@ -40,7 +40,7 @@ export default function SignupPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
             <div className="mb-6 text-center">
               <img
-                src="/cea-logo.png"
+                src="/logos/cea-logo.png"
                 alt="CEAVERSE Logo"
                 className="mx-auto mb-4 h-12 w-12 rounded-lg"
               />
@@ -68,7 +68,7 @@ export default function SignupPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
           <div className="mb-6 flex items-center gap-3">
             <img
-              src="/cea-logo.png"
+              src="/logos/cea-logo.png"
               alt="CEAVERSE Logo"
               className="h-10 w-10 rounded-lg"
             />

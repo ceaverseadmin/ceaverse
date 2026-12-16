@@ -66,7 +66,7 @@ export default function Navbar() {
           onClick={() => (window.location.href = '/')}
         >
           <img
-            src="/cea-logo.png"
+            src="/logos/cea-logo.png"
             alt="CEAVERSE Logo"
             className={`h-8 w-8 rounded-xl ring-1 ring-white/20 transition-all sm:h-9 sm:w-9 ${
               clickCount > 0 ? 'scale-110 ring-white' : ''

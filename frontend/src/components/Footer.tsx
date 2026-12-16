@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Code2, Globe, Mail } from 'lucide-react'
+import { Code2, Globe, Mail, UserRound } from 'lucide-react'
 import { Modal } from './Modal'
 
 interface CommitteeMember {
@@ -9,34 +9,42 @@ interface CommitteeMember {
   avatar?: string
 }
 
-// Replace with the actual CeaVerse Committee members and profile image paths (e.g. /team/name.jpg).
+// Committee member photos live in /dev_pics/<name>.jpg; members without a
+// photo fall back to a generic avatar.
 const COMMITTEE_MEMBERS: CommitteeMember[] = [
   {
-    name: 'Developer Name 1',
-    role: 'Project Lead & Full-Stack Developer',
+    name: 'Jethro Gianan',
+    role: 'Founder / EACSC President',
   },
   {
-    name: 'Developer Name 2',
-    role: 'Frontend Developer',
+    name: 'Kevin B. Bueno',
+    role: 'Full-Stack Developer',
   },
   {
-    name: 'Developer Name 3',
-    role: 'Backend Developer',
+    name: 'Mica Alano',
+    role: 'WebDev Committee',
   },
   {
-    name: 'Developer Name 4',
-    role: 'UI/UX Designer',
+    name: 'Jush Valenzuela',
+    role: 'WebDev Committee',
+  },
+  {
+    name: 'Gabriel Velza',
+    role: 'WebDev Committee',
+  },
+  {
+    name: 'Jayver Cruz',
+    role: 'WebDev Committee',
+  },
+  {
+    name: 'Jhan Lorenz Bongon',
+    role: 'WebDev Committee',
+  },
+  {
+    name: 'Greg Justine Kyle Din',
+    role: 'WebDev Committee',
   },
 ]
-
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-}
 
 function MemberAvatar({ name, avatar }: { name: string; avatar?: string }) {
   const [imgError, setImgError] = useState(false)
@@ -55,9 +63,9 @@ function MemberAvatar({ name, avatar }: { name: string; avatar?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700 ring-2 ring-brand-100"
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-400 ring-2 ring-brand-100"
     >
-      {getInitials(name) || 'CV'}
+      <UserRound className="h-7 w-7" />
     </div>
   )
 }
@@ -81,7 +89,7 @@ export default function Footer() {
   return (
     <footer className="relative border-t border-brand-800 text-white">
       <img
-        src="/labldg.png"
+        src="/backgrounds/labldg.png"
         alt=""
         aria-hidden
         loading="lazy"
@@ -114,7 +122,7 @@ export default function Footer() {
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/75 transition hover:border-white hover:text-white"
             >
               <img
-                src="/eacsc.png"
+                src="/logos/eacsc.png"
                 alt="EA-CSC Logo"
                 className="h-7 w-7 rounded-full bg-white object-contain"
               />
@@ -127,7 +135,7 @@ export default function Footer() {
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/75 transition hover:border-white hover:text-white"
             >
               <img
-                src="/icpep.png"
+                src="/logos/icpep.png"
                 alt="ICpEP Logo"
                 className="h-7 w-7 object-contain"
               />

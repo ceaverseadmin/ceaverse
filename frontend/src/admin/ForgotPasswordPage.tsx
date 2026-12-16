@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_right,rgba(255,255,255,0.06),transparent_55%)]" />
         <div className="relative flex items-center gap-3">
           <img
-            src="/cea-logo.png"
+            src="/logos/cea-logo.png"
             alt="CEAVERSE Logo"
             className="h-10 w-10 rounded-xl ring-1 ring-white/20"
           />
@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card sm:p-9">
             <div className="mb-6 flex items-center gap-3">
               <img
-                src="/cea-logo.png"
+                src="/logos/cea-logo.png"
                 alt="CEAVERSE Logo"
                 className="h-11 w-11 rounded-xl ring-1 ring-brand-100 lg:hidden"
               />

@@ -148,7 +148,7 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-brand-950 text-white">
         <img
-          src="/cea-bg.jpeg"
+          src="/backgrounds/cea-bg.jpeg"
           alt=""
           aria-hidden
           loading="eager"
@@ -343,7 +343,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-16">
           <div className="relative overflow-hidden rounded-3xl px-8 py-12 text-white shadow-card-hover md:flex md:items-center md:justify-between">
             <img
-              src="/labldg.png"
+              src="/backgrounds/labldg.png"
               alt=""
               aria-hidden
               className="absolute inset-0 h-full w-full object-cover"

@@ -10,7 +10,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,
-      includeAssets: ['cea-bg.jpeg', 'labldg.png', 'cea-logo.png', 'eacsc.png', 'icpep.png'],
+      includeAssets: [
+        'backgrounds/cea-bg.jpeg',
+        'backgrounds/labldg.png',
+        'logos/cea-logo.png',
+        'logos/eacsc.png',
+        'logos/icpep.png',
+      ],
       manifest: {
         name: 'Ceaverse Portal',
         short_name: 'Ceaverse',

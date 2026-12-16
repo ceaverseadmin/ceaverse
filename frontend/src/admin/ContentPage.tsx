@@ -802,7 +802,7 @@ function SubOrganizationForm({
               Logo URL or path
             </label>
             <input
-              placeholder="/eacsc.png or https://..."
+              placeholder="/logos/eacsc.png or https://..."
               value={form.logo_url}
               onChange={(e) => update('logo_url', e.target.value)}
               className={`${inputClass} w-full`}

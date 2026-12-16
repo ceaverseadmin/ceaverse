@@ -319,13 +319,13 @@ class TestSubOrganizations:
 
     def test_public_list_uses_logo_url_fallback(self, api_client):
         SubOrganization.objects.create(
-            name="PIICE Unique", logo_url="/pice.jpg", is_active=True
+            name="PIICE Unique", logo_url="/logos/pice.jpg", is_active=True
         )
         response = api_client.get(SUB_ORGS_URL)
         org = next(
             o for o in env(response)["data"]["results"] if o["name"] == "PIICE Unique"
         )
-        assert org["logo"] == "/pice.jpg"
+        assert org["logo"] == "/logos/pice.jpg"
 
     def test_admin_can_create(self, api_client, admin_user):
         headers = auth_headers(api_client, admin_user)
