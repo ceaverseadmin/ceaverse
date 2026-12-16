@@ -8,6 +8,7 @@ import { formatDate } from '../lib/format'
 import { api, unwrap } from '../lib/api'
 import type { ApiEnvelope } from '../lib/types'
 import type { AuthUser } from '../lib/auth'
+import { buttonPrimaryClass, buttonSecondaryClass, inputClass } from '../lib/ui'
 
 export default function ProfilePage() {
   const { user, logout } = useAuth()
@@ -105,7 +106,7 @@ export default function ProfilePage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* Profile Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-slate-900">Profile Information</h2>
           <form onSubmit={handleProfileUpdate} className="mt-4 space-y-4">
             <div>
@@ -114,7 +115,7 @@ export default function ProfilePage() {
                 type="email"
                 value={displayUser?.email || ''}
                 disabled
-                className="mt-1 block w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none"
+                className={`${inputClass} mt-1 bg-slate-50`}
               />
               <p className="mt-1 text-xs text-slate-500">Email cannot be changed</p>
             </div>
@@ -126,7 +127,7 @@ export default function ProfilePage() {
                 type="text"
                 value={fullName || displayUser?.full_name || ''}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1`}
               />
             </div>
             <div>
@@ -135,13 +136,13 @@ export default function ProfilePage() {
                 type="text"
                 value={displayUser?.role?.replace('_', ' ') || ''}
                 disabled
-                className="mt-1 block w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none"
+                className={`${inputClass} mt-1 bg-slate-50`}
               />
             </div>
             <button
               type="submit"
               disabled={profileMutation.isPending}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className={`${buttonPrimaryClass} mt-1`}
             >
               {profileMutation.isPending ? 'Updating...' : 'Update Profile'}
             </button>
@@ -149,7 +150,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Account Details */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-slate-900">Account Details</h2>
           <div className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between">
@@ -177,7 +178,7 @@ export default function ProfilePage() {
           <div className="mt-6 pt-6 border-t border-slate-200">
             <button
               onClick={handleLogout}
-              className="w-full rounded-md border border-brand-300 px-4 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50"
+              className={`${buttonSecondaryClass} mt-1 w-full border-brand-300 text-brand-600 hover:bg-brand-50`}
             >
               Sign Out
             </button>
@@ -185,7 +186,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Change Password */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-slate-900">Change Password</h2>
           <form onSubmit={handlePasswordChange} className="mt-4 space-y-4">
             <div className="relative">
@@ -197,7 +198,7 @@ export default function ProfilePage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1 pr-10`}
               />
               <button
                 type="button"
@@ -221,7 +222,7 @@ export default function ProfilePage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1 pr-10`}
               />
               <button
                 type="button"
@@ -239,7 +240,7 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={passwordMutation.isPending}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className={`${buttonPrimaryClass} mt-1`}
             >
               {passwordMutation.isPending ? 'Changing...' : 'Change Password'}
             </button>

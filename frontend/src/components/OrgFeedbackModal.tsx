@@ -2,6 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Modal } from './Modal'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  inputClass,
+  textareaClass,
+} from '../lib/ui'
 import { fetchSubOrganizations, submitOrgFeedback } from '../lib/services'
 import type { SubOrganization } from '../lib/types'
 
@@ -42,7 +48,13 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title={sent ? 'Message sent' : selected ? `Feedback for ${selected.name}` : 'Send feedback'}
+      title={
+        sent
+          ? 'Message sent'
+          : selected
+            ? `Feedback for ${selected.name}`
+            : 'Send feedback'
+      }
       onClose={onClose}
       size="md"
     >
@@ -55,7 +67,7 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="mt-4 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            className={`${buttonPrimaryClass} mt-4 px-5`}
           >
             Done
           </button>
@@ -128,7 +140,7 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Anonymous if left blank"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className={inputClass}
           />
           <label
             htmlFor="org-feedback-message"
@@ -144,25 +156,21 @@ export function OrgFeedbackModal({ onClose }: { onClose: () => void }) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Share your thoughts, suggestions, or concerns..."
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className={textareaClass}
           />
           {mutation.isError && (
             <p className="mt-2 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
               Could not send your feedback. Please try again later.
             </p>
           )}
-          <div className="mt-4 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={onClose} className={buttonSecondaryClass}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={mutation.isPending || !message.trim()}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className={buttonPrimaryClass}
             >
               {mutation.isPending ? 'Sending...' : 'Send feedback'}
             </button>

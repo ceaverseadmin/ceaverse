@@ -37,14 +37,14 @@ export default function VoiceAdminPage() {
 
       <div className="mt-6 space-y-3">
         {data.results.length === 0 && (
-          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
             No submissions yet.
           </p>
         )}
         {data.results.map((submission) => (
           <div
             key={submission.id}
-            className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${
+            className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-card ${
               submission.status === 'rejected' ? 'opacity-60' : ''
             }`}
           >
@@ -74,7 +74,7 @@ export default function VoiceAdminPage() {
                     statusMutation.mutate({ id: submission.id, status: 'published' })
                   }
                   disabled={submission.status === 'published'}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-40"
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-40"
                 >
                   Publish
                 </button>
@@ -83,7 +83,7 @@ export default function VoiceAdminPage() {
                     statusMutation.mutate({ id: submission.id, status: 'rejected' })
                   }
                   disabled={submission.status === 'rejected'}
-                  className="rounded-md bg-brand-600 px-3 py-1.5 font-medium text-white hover:bg-brand-700 disabled:opacity-40"
+                  className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700 disabled:opacity-40"
                 >
                   Reject
                 </button>
@@ -92,7 +92,7 @@ export default function VoiceAdminPage() {
                     if (window.confirm('Delete this message?'))
                       removeMutation.mutate(submission.id)
                   }}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                 >
                   Delete
                 </button>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Eye, EyeOff, Check, X } from 'lucide-react'
 import { confirmPasswordReset } from '../lib/adminServices'
+import { buttonPrimaryClass, inputClass } from '../lib/ui'
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
@@ -37,7 +38,14 @@ export default function ResetPasswordPage() {
 
   const passwordStrength = getPasswordStrength(newPassword)
   const strengthLabel = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong', 'Very Strong']
-  const strengthColor = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-lime-500', 'bg-green-500', 'bg-emerald-500']
+  const strengthColor = [
+    'bg-red-500',
+    'bg-orange-500',
+    'bg-yellow-500',
+    'bg-lime-500',
+    'bg-green-500',
+    'bg-emerald-500',
+  ]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -64,7 +72,10 @@ export default function ResetPasswordPage() {
       await confirmPasswordReset(uid, token, newPassword)
       setSuccess(true)
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to reset password. The link may be invalid or expired.')
+      setError(
+        err.response?.data?.message ||
+          'Failed to reset password. The link may be invalid or expired.',
+      )
     } finally {
       setSubmitting(false)
     }
@@ -142,11 +153,12 @@ export default function ResetPasswordPage() {
                   Password Reset Successful
                 </h2>
                 <p className="mb-6 text-sm text-slate-600">
-                  Your password has been successfully reset. You can now log in with your new password.
+                  Your password has been successfully reset. You can now log in with
+                  your new password.
                 </p>
                 <Link
                   to="/admin/login"
-                  className="inline-flex w-full justify-center rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
+                  className={`${buttonPrimaryClass} w-full shadow-brand-600/30`}
                 >
                   Go to Login
                 </Link>
@@ -169,7 +181,7 @@ export default function ResetPasswordPage() {
                         required
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="block w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                        className={`${inputClass} pr-10`}
                         placeholder="Enter new password"
                       />
                       <button
@@ -192,13 +204,18 @@ export default function ResetPasswordPage() {
                             <div
                               key={i}
                               className={`h-full flex-1 rounded-full ${
-                                i < passwordStrength ? strengthColor[passwordStrength] : 'bg-slate-200'
+                                i < passwordStrength
+                                  ? strengthColor[passwordStrength]
+                                  : 'bg-slate-200'
                               }`}
                             />
                           ))}
                         </div>
                         <p className="text-xs text-slate-500">
-                          Password strength: <span className="font-medium">{strengthLabel[passwordStrength]}</span>
+                          Password strength:{' '}
+                          <span className="font-medium">
+                            {strengthLabel[passwordStrength]}
+                          </span>
                         </p>
                       </div>
                     )}
@@ -214,12 +231,14 @@ export default function ResetPasswordPage() {
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="block w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                        className={`${inputClass} pr-10`}
                         placeholder="Confirm new password"
                       />
                       <button
                         type="button"
-                        aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                        aria-label={
+                          showConfirmPassword ? 'Hide password' : 'Show password'
+                        }
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-slate-600"
                       >
@@ -249,8 +268,12 @@ export default function ResetPasswordPage() {
 
                   <button
                     type="submit"
-                    disabled={submitting || passwordStrength < 3 || newPassword !== confirmPassword}
-                    className="w-full rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+                    disabled={
+                      submitting ||
+                      passwordStrength < 3 ||
+                      newPassword !== confirmPassword
+                    }
+                    className={`${buttonPrimaryClass} w-full shadow-brand-600/30`}
                   >
                     {submitting ? 'Resetting…' : 'Reset Password'}
                   </button>

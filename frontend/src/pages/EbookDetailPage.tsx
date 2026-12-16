@@ -6,6 +6,7 @@ import PdfPreview from '../components/PdfPreview'
 import { BookDetailSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
 import { fetchBook } from '../lib/services'
+import { buttonPrimaryClass, cardClass } from '../lib/ui'
 import { getEmbedInfo } from '../lib/embed'
 
 export default function EbookDetailPage() {
@@ -34,7 +35,9 @@ export default function EbookDetailPage() {
       </Link>
       <div className="mt-6 grid gap-10 md:grid-cols-[1fr_1.4fr]">
         <div>
-          <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-brand-50 via-slate-50 to-slate-100 shadow-card">
+          <div
+            className={`flex aspect-[3/4] items-center justify-center overflow-hidden ${cardClass}`}
+          >
             {data.cover ? (
               <img
                 src={data.cover}
@@ -59,7 +62,7 @@ export default function EbookDetailPage() {
           {data.description && (
             <p className="mt-4 text-slate-700">{data.description}</p>
           )}
-          <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:max-w-md">
             {data.pages != null && (
               <>
                 <dt className="text-slate-500">Pages</dt>
@@ -86,7 +89,7 @@ export default function EbookDetailPage() {
               href={data.url}
               target="_blank"
               rel="noreferrer"
-              className="mt-8 inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
+              className={`${buttonPrimaryClass} mt-8 px-6`}
             >
               Open resource
             </a>
@@ -97,7 +100,7 @@ export default function EbookDetailPage() {
                 download
                 target="_blank"
                 rel="noreferrer"
-                className="mt-8 inline-block rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
+                className={`${buttonPrimaryClass} mt-8 px-6`}
               >
                 Download PDF
               </a>

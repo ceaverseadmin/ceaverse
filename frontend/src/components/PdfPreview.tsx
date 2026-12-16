@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Document, Page } from 'react-pdf'
 import { PdfPageSkeleton, SkeletonStatus } from './Skeleton'
+import { buttonPrimarySmClass } from '../lib/ui'
 import '../lib/pdfjs'
 
 const MAX_PAGE_WIDTH = 520
@@ -63,7 +64,7 @@ export default function PdfPreview({ url, label }: PdfPreviewProps) {
       <div
         ref={containerRef}
         data-no-swipe
-        className="w-full max-w-full max-h-[70vh] overflow-auto rounded-lg border border-slate-200 bg-slate-100 p-2 [scrollbar-gutter:stable]"
+        className="w-full max-w-full max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-slate-100 p-2 [scrollbar-gutter:stable]"
       >
         <Document
           file={url}
@@ -92,7 +93,7 @@ export default function PdfPreview({ url, label }: PdfPreviewProps) {
           download
           target="_blank"
           rel="noreferrer"
-          className="rounded-md bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-700 sm:px-4"
+          className={`${buttonPrimarySmClass} px-4 py-2 text-xs sm:text-sm`}
         >
           Download {label}
         </a>

@@ -5,6 +5,12 @@ import { X } from 'lucide-react'
 import { ErrorState, PageHeader } from '../components/Feedback'
 import { submitLostFound } from '../lib/services'
 import { toUploadableImages } from '../lib/images'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  inputClass as baseInputClass,
+  modalBackdropClass,
+} from '../lib/ui'
 
 const MAX_IMAGES = 5
 
@@ -28,8 +34,7 @@ const initialForm = {
   contact_email: '',
 }
 
-const inputClass =
-  'mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
+const inputClass = `${baseInputClass} mt-1`
 
 export default function LostFoundSubmitPage() {
   const [form, setForm] = useState(initialForm)
@@ -244,17 +249,14 @@ export default function LostFoundSubmitPage() {
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+          className={`${buttonPrimaryClass} mt-2 w-full py-3`}
         >
           {mutation.isPending ? 'Submitting…' : 'Submit report'}
         </button>
       </form>
 
       {submitted && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={resetForm}
-        >
+        <div className={modalBackdropClass} onClick={resetForm}>
           <div
             role="dialog"
             aria-modal="true"
@@ -277,14 +279,11 @@ export default function LostFoundSubmitPage() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <button
                 onClick={() => navigate('/lost-found')}
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
+                className={buttonPrimaryClass}
               >
                 View in Lost &amp; Found
               </button>
-              <button
-                onClick={resetForm}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
+              <button onClick={resetForm} className={buttonSecondaryClass}>
                 Report another
               </button>
             </div>

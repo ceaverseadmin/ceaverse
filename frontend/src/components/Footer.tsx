@@ -96,10 +96,12 @@ export default function Footer() {
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div aria-hidden className="absolute inset-0 bg-brand-700/85" />
-      <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
+      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-12">
         <div>
-          <p className="font-semibold text-white">CEAVERSE Web Portal</p>
-          <p className="mt-2 text-sm text-white/75">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/90">
+            CEAVERSE Web Portal
+          </p>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70">
             A joint project of Engineering and Architecture - College Student Council
             (EA-CSC) together with Institute of Computer Engineers of the Philippines.
             Student Edition - CatSU Chapter (ICPEP.SE CatSU)
@@ -109,8 +111,8 @@ export default function Footer() {
               href="mailto:ceaverseadmin@gmail.com"
               className="inline-flex items-center gap-2 text-sm text-white/75 transition hover:text-white"
             >
-              <Mail className="h-4 w-4" />
-              <span>ceaverseadmin@gmail.com</span>
+              <Mail className="h-4 w-4 shrink-0" />
+              <span className="break-all">ceaverseadmin@gmail.com</span>
             </a>
           </div>
           <div className="mt-3 flex items-center gap-2">
@@ -161,8 +163,10 @@ export default function Footer() {
           </div>
         </div>
         <div>
-          <p className="font-semibold text-white">Resources</p>
-          <ul className="mt-2 space-y-1 text-sm text-white/75">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/90">
+            Resources
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-white/70">
             <li>
               <Link className="hover:text-white" to="/library">
                 Library
@@ -176,8 +180,10 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <p className="font-semibold text-white">Community</p>
-          <ul className="mt-2 space-y-1 text-sm text-white/75">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/90">
+            Community
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-white/70">
             <li>
               <Link className="hover:text-white" to="/lost-found">
                 Lost &amp; Found
@@ -191,8 +197,8 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <div className="relative border-t border-white/10 py-4 text-center text-xs text-white/70">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-2 px-4 md:flex-row md:gap-3">
+      <div className="relative border-t border-white/10 py-5 text-center text-xs text-white/70">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-2 px-4 sm:px-6 md:flex-row md:gap-3">
           <p>© 2026</p>
           <span className="flex items-center gap-1.5">
             <a

@@ -54,13 +54,14 @@ export default function AdminLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-brand-900/60 bg-brand-950/90 px-4 text-white shadow-lg shadow-brand-950/10 backdrop-blur lg:hidden">
         <button
-          aria-label="Toggle menu"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="rounded-md p-1 text-slate-200 transition hover:bg-brand-800"
+          className="rounded-lg p-2 text-slate-200 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
         >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        <span className="text-sm font-semibold">CEAVERSE Admin</span>
+        <span className="text-sm font-semibold tracking-tight">CEAVERSE Admin</span>
       </header>
 
       {/* Sidebar backdrop (mobile) */}
@@ -104,7 +105,7 @@ export default function AdminLayout() {
                   end={link.end}
                   onClick={close}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition duration-200 ${
                       isActive
                         ? 'bg-white/10 text-white shadow-sm ring-1 ring-white/10'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -136,7 +137,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <main className="lg:ml-60">
+      <main className="min-w-0 lg:ml-60">
         <Outlet />
       </main>
     </div>

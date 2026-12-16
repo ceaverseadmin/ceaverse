@@ -5,6 +5,7 @@ import { ErrorState } from '../components/Feedback'
 import { SkeletonStatus } from '../components/Skeleton'
 import { formatDate, titleCase } from '../lib/format'
 import { fetchActivityLogs } from '../lib/adminServices'
+import { inputClass, selectClass, tableContainerClass } from '../lib/ui'
 
 const actionOptions = [
   { value: '', label: 'All Actions' },
@@ -47,7 +48,7 @@ export default function ActivityLogsPage() {
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+            className={selectClass}
           >
             {actionOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -63,7 +64,7 @@ export default function ActivityLogsPage() {
             value={modelFilter}
             onChange={(e) => setModelFilter(e.target.value)}
             placeholder="Filter by model..."
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+            className={inputClass}
           />
         </div>
       </div>
@@ -76,13 +77,13 @@ export default function ActivityLogsPage() {
       {isError && <ErrorState message="Could not load activity logs." />}
 
       {data && logs.length === 0 && (
-        <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center">
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-slate-500">No activity logs found.</p>
         </div>
       )}
 
       {data && logs.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className={`mt-6 ${tableContainerClass}`}>
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50">
               <tr>

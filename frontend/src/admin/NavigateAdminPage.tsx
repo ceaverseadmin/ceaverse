@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BuildingsSection } from './navigate/BuildingsSection'
 import { FloorPlansSection } from './navigate/FloorPlansSection'
 import { RoomsSection } from './navigate/RoomsSection'
+import { filterPillClass } from '../lib/ui'
 
 const tabs = [
   { value: 'buildings', label: 'Buildings' },
@@ -27,11 +28,7 @@ export default function NavigateAdminPage() {
             key={item.value}
             onClick={() => setTab(item.value)}
             aria-pressed={tab === item.value}
-            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${
-              tab === item.value
-                ? 'bg-brand-600 text-white'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-            }`}
+            className={`whitespace-nowrap ${filterPillClass(tab === item.value)}`}
           >
             {item.label}
           </button>

@@ -15,9 +15,12 @@ import {
   type LocationPayload,
 } from '../../lib/adminServices'
 import type { RoomLocation } from '../../lib/types'
-
-const inputClass =
-  'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  inputClass,
+  tableContainerClass,
+} from '../../lib/ui'
 
 const categories = [
   'classroom',
@@ -79,7 +82,7 @@ export function RoomsSection() {
             setEditing(null)
             setShowForm(true)
           }}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          className={buttonPrimaryClass}
         >
           Add location
         </button>
@@ -98,7 +101,7 @@ export function RoomsSection() {
         </Modal>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className={`mt-4 ${tableContainerClass}`}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
@@ -348,15 +351,11 @@ function LocationForm({
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          className={buttonPrimaryClass}
         >
           {location ? 'Save changes' : 'Add location'}
         </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
+        <button type="button" onClick={onDone} className={buttonSecondaryClass}>
           Cancel
         </button>
       </div>

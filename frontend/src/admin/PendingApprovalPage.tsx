@@ -1,4 +1,5 @@
 import { useAuth } from '../auth/useAuth'
+import { buttonPrimaryClass, buttonSecondaryClass } from '../lib/ui'
 
 export default function PendingApprovalPage() {
   const { user } = useAuth()
@@ -6,7 +7,7 @@ export default function PendingApprovalPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md">
-        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
           <div className="mb-6 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
               <svg
@@ -23,7 +24,9 @@ export default function PendingApprovalPage() {
                 />
               </svg>
             </div>
-            <h1 className="text-xl font-bold text-slate-900">Account Pending Approval</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              Account Pending Approval
+            </h1>
             <p className="mt-2 text-sm text-slate-600">
               Your account is currently pending approval from a super admin.
             </p>
@@ -32,9 +35,16 @@ export default function PendingApprovalPage() {
           <div className="rounded-lg bg-slate-50 p-4">
             <p className="text-sm font-medium text-slate-700">Account Details:</p>
             <div className="mt-2 space-y-1 text-sm text-slate-600">
-              <p><span className="font-medium">Email:</span> {user?.email}</p>
-              <p><span className="font-medium">Name:</span> {user?.full_name}</p>
-              <p><span className="font-medium">Role:</span> {user?.role?.replace('_', ' ')}</p>
+              <p>
+                <span className="font-medium">Email:</span> {user?.email}
+              </p>
+              <p>
+                <span className="font-medium">Name:</span> {user?.full_name}
+              </p>
+              <p>
+                <span className="font-medium">Role:</span>{' '}
+                {user?.role?.replace('_', ' ')}
+              </p>
             </div>
           </div>
 
@@ -51,7 +61,7 @@ export default function PendingApprovalPage() {
 
           <button
             onClick={() => window.location.reload()}
-            className="mt-6 w-full rounded-md bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700"
+            className={`${buttonPrimaryClass} mt-6 w-full`}
           >
             Refresh Status
           </button>
@@ -62,7 +72,7 @@ export default function PendingApprovalPage() {
                 window.location.href = '/admin/login'
               }
             }}
-            className="mt-3 w-full rounded-md border border-slate-300 px-4 py-2.5 font-medium text-slate-700 hover:bg-slate-50"
+            className={`${buttonSecondaryClass} mt-3 w-full`}
           >
             Logout
           </button>

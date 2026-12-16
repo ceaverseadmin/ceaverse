@@ -14,6 +14,7 @@ import {
 } from '../components/PublicSkeletons'
 import { categoryLabel } from '../lib/format'
 import { fetchBuilding, fetchBuildings, fetchLocations } from '../lib/services'
+import { inputClass, selectClass } from '../lib/ui'
 import type { RoomLocation } from '../lib/types'
 
 const ALL_BUILDINGS = 'all'
@@ -109,7 +110,7 @@ export default function NavigatePage() {
   const selectedRoomImages = selectedRoom?.images ?? []
 
   return (
-    <div className="mx-auto max-w-6xl px-3 py-8 sm:px-4 sm:py-10">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <PageHeader
         eyebrow="Campus"
         title="Navigate"
@@ -127,14 +128,14 @@ export default function NavigatePage() {
             value={search}
             onChange={(e) => setParam('search', e.target.value, true)}
             placeholder="Search a room, office, or building…"
-            className="w-full rounded-xl border border-slate-300 py-2 pr-3 pl-9 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className={`${inputClass} py-2 pl-9`}
           />
         </div>
         <select
           value={category}
           onChange={(e) => setParam('category', e.target.value)}
           aria-label="Filter by category"
-          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:w-56"
+          className={`${selectClass} w-full py-2 sm:w-56`}
         >
           {categoryOptions.map((option) => (
             <option key={option.value} value={option.value}>

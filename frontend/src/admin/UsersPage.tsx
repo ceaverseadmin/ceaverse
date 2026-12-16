@@ -14,9 +14,12 @@ import {
   updateUser,
 } from '../lib/adminServices'
 import type { UserPayload } from '../lib/adminServices'
-
-const inputClass =
-  'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  inputClass,
+  tableContainerClass,
+} from '../lib/ui'
 
 const roles = [
   { value: 'super_admin', label: 'Super Admin' },
@@ -71,10 +74,7 @@ export default function UsersPage() {
           <h1 className="text-2xl font-bold text-slate-900">Users</h1>
           <p className="mt-1 text-slate-500">Manage admin and officer accounts.</p>
         </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
-        >
+        <button onClick={() => setShowForm((v) => !v)} className={buttonPrimaryClass}>
           {showForm ? 'Cancel' : 'New user'}
         </button>
       </div>
@@ -101,7 +101,7 @@ export default function UsersPage() {
         </Modal>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className={`mt-6 ${tableContainerClass}`}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
@@ -193,7 +193,7 @@ function UserForm({
         e.preventDefault()
         onSubmit(form)
       }}
-      className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
     >
       <h2 className="font-semibold text-slate-900">New user</h2>
       {error && (
@@ -208,7 +208,7 @@ function UserForm({
           placeholder="Full name"
           value={form.full_name}
           onChange={(e) => update('full_name', e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+          className={inputClass}
         />
         <input
           required
@@ -216,7 +216,7 @@ function UserForm({
           placeholder="Email"
           value={form.email}
           onChange={(e) => update('email', e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+          className={inputClass}
         />
         <div className="relative">
           <input
@@ -225,7 +225,7 @@ function UserForm({
             placeholder="Password"
             value={form.password}
             onChange={(e) => update('password', e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm outline-none focus:border-brand-500"
+            className={`${inputClass} pr-10`}
           />
           <button
             type="button"
@@ -243,7 +243,7 @@ function UserForm({
         <select
           value={form.role}
           onChange={(e) => update('role', e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+          className={inputClass}
         >
           {roles.map((r) => (
             <option key={r.value} value={r.value}>
@@ -252,10 +252,7 @@ function UserForm({
           ))}
         </select>
       </div>
-      <button
-        type="submit"
-        className="mt-4 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-      >
+      <button type="submit" className={`${buttonPrimaryClass} mt-4`}>
         Create user
       </button>
     </form>
@@ -393,15 +390,11 @@ function EditUserForm({
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          className={buttonPrimaryClass}
         >
           Save changes
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
+        <button type="button" onClick={onCancel} className={buttonSecondaryClass}>
           Cancel
         </button>
       </div>

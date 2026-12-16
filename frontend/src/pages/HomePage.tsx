@@ -18,6 +18,7 @@ import { LogoMarquee } from '../components/LogoMarquee'
 import { OrgFeedbackModal } from '../components/OrgFeedbackModal'
 import { ErrorState } from '../components/Feedback'
 import { HomePageSkeleton } from '../components/PublicSkeletons'
+import { iconTileClass } from '../lib/ui'
 import { fetchLandingContent } from '../lib/services'
 import { api, unwrap } from '../lib/api'
 
@@ -96,7 +97,7 @@ function FeatureColumn({
 }) {
   return (
     <div className="group">
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition group-hover:bg-brand-600 group-hover:text-white">
+      <span className={`${iconTileClass} h-11 w-11`}>
         <IconComponent className="h-5 w-5" aria-hidden />
       </span>
       <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">
@@ -155,16 +156,11 @@ export default function HomePage() {
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div aria-hidden className="absolute inset-0 bg-brand-950/50" />
+        <div aria-hidden className="absolute inset-0 bg-brand-950/55" />
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-brand-600/30 blur-3xl"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_55%)]"
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.07),transparent_60%)]" />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:py-28">
           <div className="text-left">
@@ -247,9 +243,9 @@ export default function HomePage() {
                 <Link
                   key={portal.to}
                   to={portal.to}
-                  className="group flex items-center gap-4 rounded-2xl border border-white/15 bg-brand-950/60 p-4 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-brand-900/75"
+                  className="group flex items-center gap-4 rounded-2xl border border-white/15 bg-brand-950/60 p-4 backdrop-blur-md transition-colors duration-200 hover:border-white/30 hover:bg-brand-900/75"
                 >
-                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-100 ring-1 ring-white/15 transition group-hover:bg-white group-hover:text-brand-900">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-100 ring-1 ring-white/15 transition group-hover:bg-white group-hover:text-brand-900">
                     <PortalIcon className="h-5 w-5" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -316,16 +312,20 @@ export default function HomePage() {
                 href={link.file ?? link.external_url}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card transition-all duration-200 hover:border-brand-200 hover:shadow-card-hover sm:p-5"
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card transition-colors duration-200 hover:border-brand-200 hover:shadow-card-hover sm:p-5"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex min-w-0 items-center gap-4">
                   <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition group-hover:bg-brand-600 group-hover:text-white">
                     <FileDown className="h-5 w-5" aria-hidden />
                   </span>
-                  <div>
-                    <p className="font-medium text-slate-900">{link.label}</p>
+                  <div className="min-w-0">
+                    <p className="font-medium break-words text-slate-900">
+                      {link.label}
+                    </p>
                     {link.description && (
-                      <p className="text-sm text-slate-500">{link.description}</p>
+                      <p className="mt-0.5 text-sm break-words text-slate-500">
+                        {link.description}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -370,9 +370,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {feedbackOpen && (
-        <OrgFeedbackModal onClose={() => setFeedbackOpen(false)} />
-      )}
+      {feedbackOpen && <OrgFeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </div>
   )
 }

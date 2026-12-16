@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
+import { buttonPrimaryClass, inputClass } from '../lib/ui'
 
 export default function LoginPage() {
   const { user, isAdmin, login } = useAuth()
@@ -72,7 +73,7 @@ export default function LoginPage() {
       <div className="relative flex flex-1 items-center justify-center px-4 py-16">
         <Link
           to="/"
-          className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-100"
+          className={`${buttonPrimaryClass} absolute top-4 left-4 shadow-card`}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden /> Home
         </Link>
@@ -106,7 +107,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  className={`${inputClass} mt-1`}
                 />
               </div>
               <div className="relative">
@@ -118,7 +119,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  className={`${inputClass} mt-1 pr-10`}
                 />
                 <button
                   type="button"
@@ -136,7 +137,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+                className={`${buttonPrimaryClass} w-full shadow-brand-600/30`}
               >
                 {submitting ? 'Signing in…' : 'Sign in'}
               </button>

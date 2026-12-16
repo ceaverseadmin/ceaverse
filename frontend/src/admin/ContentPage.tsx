@@ -20,6 +20,11 @@ import {
   updateSubOrganization,
 } from '../lib/adminServices'
 import { toUploadableImage } from '../lib/images'
+import {
+  buttonPrimaryClass as primaryButtonClass,
+  buttonSecondaryClass as secondaryButtonClass,
+  inputClass,
+} from '../lib/ui'
 import type {
   AboutSection,
   AdminSubOrganization,
@@ -27,22 +32,7 @@ import type {
   SimpleSection,
 } from '../lib/types'
 
-const inputClass =
-  'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
-
-const primaryButtonClass =
-  'rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50'
-
-const secondaryButtonClass =
-  'rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50'
-
-const tabs = [
-  'About',
-  'Mission',
-  'Vision',
-  'Downloadable Links',
-  'Partner/Sub-Orgs',
-]
+const tabs = ['About', 'Mission', 'Vision', 'Downloadable Links', 'Partner/Sub-Orgs']
 
 export default function ContentPage() {
   const [tab, setTab] = useState('About')
@@ -57,9 +47,9 @@ export default function ContentPage() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+            className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
               tab === t
-                ? 'bg-brand-600 text-white'
+                ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25'
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -82,8 +72,7 @@ export default function ContentPage() {
 function SectionForm({ path, simple }: { path: string; simple?: boolean }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['section', path],
-    queryFn: () =>
-      fetchSection<AboutSection | SimpleSection>(path),
+    queryFn: () => fetchSection<AboutSection | SimpleSection>(path),
   })
 
   if (isLoading) return <ContentFormSkeleton />
@@ -165,7 +154,7 @@ function SectionFormBody({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6"
     >
       <h2 className="font-semibold capitalize text-slate-900">{path} section</h2>
       {mutation.isSuccess && (
@@ -194,9 +183,7 @@ function SectionFormBody({
         ))}
         {imageField && (
           <div>
-            <label className="block text-sm font-medium text-slate-700">
-              Image
-            </label>
+            <label className="block text-sm font-medium text-slate-700">Image</label>
             {preview && (
               <div className="relative mt-2 inline-block">
                 <img
@@ -311,7 +298,7 @@ function DownloadableLinksManager() {
         {data.results.map((link) => (
           <div
             key={link.id}
-            className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +340,7 @@ function DownloadableLinksManager() {
           </div>
         ))}
         {data.results.length === 0 && (
-          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
             No downloadable links yet.
           </p>
         )}
@@ -402,7 +389,7 @@ function DownloadableLinkForm({
         if (file) fd.append('file', file)
         mutation.mutate(fd)
       }}
-      className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+      className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-6"
     >
       <h3 className="font-semibold text-slate-900">
         {link ? 'Edit downloadable link' : 'Add downloadable link'}
@@ -521,12 +508,8 @@ function SubOrganizationsManager() {
     queryKey: ['sub-organizations-admin'],
     queryFn: fetchSubOrganizationsAdmin,
   })
-  const [editing, setEditing] = useState<AdminSubOrganization | 'new' | null>(
-    null,
-  )
-  const [orderedOrgs, setOrderedOrgs] = useState<AdminSubOrganization[] | null>(
-    null,
-  )
+  const [editing, setEditing] = useState<AdminSubOrganization | 'new' | null>(null)
+  const [orderedOrgs, setOrderedOrgs] = useState<AdminSubOrganization[] | null>(null)
   const [dragId, setDragId] = useState<number | null>(null)
   const [dragOverId, setDragOverId] = useState<number | null>(null)
   const [orderError, setOrderError] = useState<string | null>(null)
@@ -585,10 +568,9 @@ function SubOrganizationsManager() {
   return (
     <div>
       <p className="mb-4 text-sm text-slate-500">
-        Organizations listed on the homepage marquee. The <strong>Email
-        </strong> field is where anonymous visitor feedback is sent — leave it
-        blank to hide the organization from the feedback picker. Drag the
-        handle to reorder.
+        Organizations listed on the homepage marquee. The <strong>Email</strong> field
+        is where anonymous visitor feedback is sent — leave it blank to hide the
+        organization from the feedback picker. Drag the handle to reorder.
       </p>
       {orderError && (
         <p className="mb-3 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
@@ -609,15 +591,13 @@ function SubOrganizationsManager() {
               setDragOverId(org.id)
             }}
             onDragLeave={() =>
-              setDragOverId((current) =>
-                current === org.id ? null : current,
-              )
+              setDragOverId((current) => (current === org.id ? null : current))
             }
             onDrop={(e) => {
               e.preventDefault()
               handleDrop(org.id)
             }}
-            className={`flex items-center gap-3 rounded-xl border bg-white p-3 shadow-sm transition ${
+            className={`flex items-center gap-3 rounded-2xl border bg-white p-3 shadow-card transition ${
               dragOverId === org.id && dragId !== org.id
                 ? 'border-brand-400 ring-2 ring-brand-100'
                 : 'border-slate-200'
@@ -690,7 +670,7 @@ function SubOrganizationsManager() {
           </div>
         ))}
         {orgs.length === 0 && (
-          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
             No sub-organizations yet.
           </p>
         )}
@@ -717,9 +697,7 @@ function SubOrganizationForm({
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: (payload: FormData) =>
-      org
-        ? updateSubOrganization(org.id, payload)
-        : createSubOrganization(payload),
+      org ? updateSubOrganization(org.id, payload) : createSubOrganization(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sub-organizations-admin'] })
       queryClient.invalidateQueries({ queryKey: ['sub-organizations'] })
@@ -885,11 +863,7 @@ function SubOrganizationForm({
           </label>
         </div>
         <div className="mt-5 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onDone}
-            className={secondaryButtonClass}
-          >
+          <button type="button" onClick={onDone} className={secondaryButtonClass}>
             Cancel
           </button>
           <button

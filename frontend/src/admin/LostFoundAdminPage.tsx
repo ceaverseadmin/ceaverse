@@ -9,6 +9,7 @@ import {
   updateLostFoundItem,
 } from '../lib/adminServices'
 import type { AdminLostFoundItem } from '../lib/adminServices'
+import { tableContainerClass } from '../lib/ui'
 
 const statuses = ['open', 'matched', 'resolved', 'closed']
 
@@ -95,7 +96,7 @@ export default function LostFoundAdminPage() {
       <h1 className="text-2xl font-bold text-slate-900">Lost &amp; Found</h1>
       <p className="mt-1 text-slate-500">Review and manage student reports.</p>
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className={`mt-6 ${tableContainerClass}`}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>

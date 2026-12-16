@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Download,
   Home,
   LibraryBig,
   Map,
+  Menu,
   MessageSquareText,
   PackageSearch,
   Plus,
@@ -25,6 +26,8 @@ export default function Navbar() {
   const [clickCount, setClickCount] = useState(0)
   const { isInstallable, install, isIOS, isInstalled } = usePwaInstall()
   const [showiOSModal, setShowiOSModal] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   const handleLogoClick = () => {
     setClickCount((prev) => {
@@ -51,24 +54,49 @@ export default function Navbar() {
     }
   }
 
-  const navButtonClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-xs font-medium transition md:gap-1.5 md:px-2.5 md:py-2 md:text-[13px] lg:gap-2 lg:px-3.5 lg:text-sm ${
+  useEffect(() => {
+    if (!menuOpen) return
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [menuOpen])
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `relative inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition duration-200 lg:gap-2 lg:px-3.5 lg:text-sm ${
       isActive
-        ? 'bg-white/15 text-white md:ring-1 md:ring-white/15'
+        ? 'bg-white/10 text-white ring-1 ring-white/10'
         : 'text-white/75 hover:bg-white/10 hover:text-white'
     }`
 
+  const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+      isActive
+        ? 'bg-white/10 text-white'
+        : 'text-white/75 hover:bg-white/5 hover:text-white'
+    }`
+
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-800/60 bg-brand-700/90 shadow-lg shadow-brand-900/20 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-4">
+    <header className="sticky top-0 z-40 border-b border-brand-800/60 bg-brand-700/90 shadow-lg shadow-brand-950/10 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <div
-          className="flex shrink-0 cursor-pointer items-center gap-2 font-semibold text-white sm:gap-2.5"
+          className="flex min-w-0 cursor-pointer items-center gap-2.5 font-semibold text-white"
           onClick={() => (window.location.href = '/')}
         >
           <img
             src="/logos/cea-logo.png"
             alt="CEAVERSE Logo"
-            className={`h-8 w-8 rounded-xl ring-1 ring-white/20 transition-all sm:h-9 sm:w-9 ${
+            className={`h-9 w-9 shrink-0 rounded-xl ring-1 ring-white/20 transition-all ${
               clickCount > 0 ? 'scale-110 ring-white' : ''
             }`}
             onClick={(e) => {
@@ -76,11 +104,13 @@ export default function Navbar() {
               handleLogoClick()
             }}
           />
-          <span className="text-sm tracking-tight sm:text-lg">CEAVERSE</span>
+          <span className="truncate text-sm tracking-tight sm:text-lg">CEAVERSE</span>
         </div>
+
+        {/* Desktop navigation */}
         <nav
           aria-label="Primary navigation"
-          className="nav-scrollbar flex items-center gap-1 overflow-x-auto py-1 md:gap-1"
+          className="hidden items-center gap-1 md:flex"
         >
           {links.map((link) => {
             const Icon = link.icon
@@ -89,12 +119,10 @@ export default function Navbar() {
                 key={link.to}
                 to={link.to}
                 end={link.to === '/'}
-                aria-label={link.label}
-                title={link.label}
-                className={navButtonClass}
+                className={navLinkClass}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden />
-                <span className="hidden md:inline">{link.label}</span>
+                <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{link.label}</span>
               </NavLink>
             )
           })}
@@ -103,15 +131,71 @@ export default function Navbar() {
               type="button"
               onClick={handleInstallClick}
               title="Install"
-              className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg p-1.5 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white md:gap-1.5 md:px-2.5 md:py-2 md:text-[13px] lg:gap-2 lg:px-3.5 lg:text-sm"
               aria-label="Install app"
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white/75 transition duration-200 hover:bg-white/10 hover:text-white lg:px-3.5"
             >
-              <Download className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" aria-hidden />
-              <span className="hidden md:inline">Install</span>
+              <Download className="h-4 w-4 shrink-0" aria-hidden />
+              <span>Install</span>
             </button>
           )}
         </nav>
+
+        {/* Mobile menu toggle */}
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav-menu"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 md:hidden"
+        >
+          {menuOpen ? (
+            <X className="h-5 w-5" aria-hidden />
+          ) : (
+            <Menu className="h-5 w-5" aria-hidden />
+          )}
+        </button>
       </div>
+
+      {/* Mobile navigation panel */}
+      {menuOpen && (
+        <div
+          id="mobile-nav-menu"
+          ref={menuRef}
+          className="border-t border-white/10 bg-brand-800/95 px-4 py-3 backdrop-blur md:hidden"
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {links.map((link) => {
+              const Icon = link.icon
+              return (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.to === '/'}
+                  onClick={() => setMenuOpen(false)}
+                  className={mobileLinkClass}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>{link.label}</span>
+                </NavLink>
+              )
+            })}
+            {(isInstallable || isIOS) && !isInstalled && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false)
+                  handleInstallClick()
+                }}
+                className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/75 transition hover:bg-white/5 hover:text-white"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden />
+                <span>Install app</span>
+              </button>
+            )}
+          </nav>
+        </div>
+      )}
 
       {showiOSModal && (
         <div
@@ -130,12 +214,12 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setShowiOSModal(false)}
                 aria-label="Close"
-                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
-            <div className="p-4 sm:p-6 space-y-4">
+            <div className="space-y-4 p-4 sm:p-6">
               <p className="text-sm text-slate-600">
                 Install CEAVERSE on your iOS device for quick access and offline
                 support.

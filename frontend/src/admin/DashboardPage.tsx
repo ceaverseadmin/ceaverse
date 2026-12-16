@@ -4,6 +4,7 @@ import { DashboardSkeleton } from '../components/AdminSkeletons'
 import { ErrorState } from '../components/Feedback'
 import { formatDate, titleCase } from '../lib/format'
 import { fetchDashboard } from '../lib/adminServices'
+import { iconTileClass } from '../lib/ui'
 
 export default function DashboardPage() {
   const { data, isLoading, isError } = useQuery({
@@ -37,7 +38,7 @@ export default function DashboardPage() {
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-slate-500">{card.label}</p>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition group-hover:bg-brand-600 group-hover:text-white">
+                <span className={iconTileClass}>
                   <Icon className="h-4 w-4" aria-hidden />
                 </span>
               </div>

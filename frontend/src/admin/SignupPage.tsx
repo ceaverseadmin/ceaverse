@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { signup } from '../lib/auth'
+import { buttonPrimaryClass, inputClass } from '../lib/ui'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -37,7 +38,7 @@ export default function SignupPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-sm">
-          <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
             <div className="mb-6 text-center">
               <img
                 src="/logos/cea-logo.png"
@@ -50,10 +51,7 @@ export default function SignupPage() {
                 admin. You will be redirected to the login page shortly.
               </p>
             </div>
-            <Link
-              to="/admin/login"
-              className="block w-full rounded-md bg-brand-600 px-4 py-2.5 text-center font-semibold text-white hover:bg-brand-700"
-            >
+            <Link to="/admin/login" className={`${buttonPrimaryClass} w-full`}>
               Go to Login
             </Link>
           </div>
@@ -65,7 +63,7 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-sm">
-        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
           <div className="mb-6 flex items-center gap-3">
             <img
               src="/logos/cea-logo.png"
@@ -92,7 +90,7 @@ export default function SignupPage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1`}
               />
             </div>
             <div>
@@ -102,7 +100,7 @@ export default function SignupPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1`}
               />
             </div>
             <div className="relative">
@@ -114,7 +112,7 @@ export default function SignupPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1 pr-10`}
               />
               <button
                 type="button"
@@ -138,7 +136,7 @@ export default function SignupPage() {
                 required
                 value={passwordConfirm}
                 onChange={(e) => setPasswordConfirm(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1 pr-10`}
               />
               <button
                 type="button"
@@ -156,7 +154,7 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-md bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+              className={`${buttonPrimaryClass} w-full`}
             >
               {submitting ? 'Creating Account...' : 'Sign Up'}
             </button>

@@ -14,6 +14,13 @@ import {
   requestLostFoundTurnover,
 } from '../lib/services'
 import type { LostFoundItem } from '../lib/types'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  filterPillClass,
+  inputClass,
+  modalBackdropClass,
+} from '../lib/ui'
 
 const filters = [
   { value: '', label: 'All', params: {} },
@@ -125,10 +132,7 @@ export default function LostFoundPage() {
         title="Lost &amp; Found"
         subtitle="Lost something? Found something? Help the community reunite."
         actions={
-          <Link
-            to="/lost-found/submit"
-            className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
-          >
+          <Link to="/lost-found/submit" className={buttonPrimaryClass}>
             Report an item
           </Link>
         }
@@ -139,11 +143,7 @@ export default function LostFoundPage() {
           <button
             key={option.value}
             onClick={() => setFilter(option.value)}
-            className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
-              filter === option.value
-                ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-            }`}
+            className={filterPillClass(filter === option.value)}
           >
             {option.label}
           </button>
@@ -158,10 +158,7 @@ export default function LostFoundPage() {
             title="No reports yet"
             description="Be the first to lend a hand — report a lost or found item."
             action={
-              <Link
-                to="/lost-found/submit"
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
-              >
+              <Link to="/lost-found/submit" className={buttonPrimaryClass}>
                 Report an item
               </Link>
             }
@@ -176,9 +173,7 @@ export default function LostFoundPage() {
             const canReportFound = item.item_type === 'lost' && item.status === 'open'
             const isTurnedOver = Boolean(item.turned_over_at)
             const canRequestTurnover =
-              item.item_type === 'found' &&
-              !isTurnedOver &&
-              !item.turnover_requested_at
+              item.item_type === 'found' && !isTurnedOver && !item.turnover_requested_at
             const images = itemImages(item)
             return (
               <div
@@ -195,7 +190,7 @@ export default function LostFoundPage() {
                 className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   claimed
                     ? 'opacity-60 transition hover:opacity-80'
-                    : 'transition-all duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-card-hover'
+                    : 'transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card-hover'
                 }`}
               >
                 {images.length > 0 && (
@@ -295,9 +290,7 @@ export default function LostFoundPage() {
           onClaim={handleClaim}
           onReportFound={() => openFoundModal(selected)}
           onRequestTurnover={() => setTurnoverTarget(selected)}
-          onViewImage={(index) =>
-            setLightbox({ urls: itemImages(selected), index })
-          }
+          onViewImage={(index) => setLightbox({ urls: itemImages(selected), index })}
         />
       )}
 
@@ -330,8 +323,8 @@ export default function LostFoundPage() {
         >
           <p className="text-sm text-slate-600">
             Confirm that <span className="font-medium">{turnoverTarget.title}</span>{' '}
-            will be turned over to the EA-CSC office. An administrator will verify
-            and mark it as turned over.
+            will be turned over to the EA-CSC office. An administrator will verify and
+            mark it as turned over.
           </p>
           {turnoverMutation.isError && (
             <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
@@ -342,7 +335,7 @@ export default function LostFoundPage() {
             <button
               type="button"
               onClick={() => setTurnoverTarget(null)}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className={buttonSecondaryClass}
             >
               Cancel
             </button>
@@ -376,8 +369,7 @@ function ItemImageCarousel({
 }) {
   const [index, setIndex] = useState(0)
   const safeIndex = Math.min(index, urls.length - 1)
-  const go = (delta: number) =>
-    setIndex((i) => (i + delta + urls.length) % urls.length)
+  const go = (delta: number) => setIndex((i) => (i + delta + urls.length) % urls.length)
 
   return (
     <div className="relative h-44 w-full overflow-hidden bg-slate-100">
@@ -494,7 +486,9 @@ function ItemDetailsList({
           {item.location && (
             <div className="flex items-baseline gap-1.5">
               <dt className="shrink-0 font-medium text-slate-700">{locationLabel}:</dt>
-              <dd className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}>
+              <dd
+                className={linkContact ? 'text-slate-600' : 'truncate text-slate-600'}
+              >
                 {item.location}
               </dd>
             </div>
@@ -567,7 +561,7 @@ function FoundReportModal({
             value={founderName}
             onChange={(e) => setFounderName(e.target.value)}
             placeholder="Your full name"
-            className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className={`${inputClass} mt-1`}
           />
         </div>
         <div>
@@ -585,7 +579,7 @@ function FoundReportModal({
             value={founderContact}
             onChange={(e) => setFounderContact(e.target.value)}
             placeholder="e.g. email, fb.com/username, or 09XXXXXXXXX"
-            className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className={`${inputClass} mt-1`}
           />
         </div>
         <div>
@@ -602,7 +596,7 @@ function FoundReportModal({
             value={founderLocation}
             onChange={(e) => setFounderLocation(e.target.value)}
             placeholder="e.g. where you are or where you found it"
-            className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className={`${inputClass} mt-1`}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -617,7 +611,7 @@ function FoundReportModal({
               id="founder-course"
               value={founderCourse}
               onChange={(e) => setFounderCourse(e.target.value)}
-              className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              className={`${inputClass} mt-1`}
             >
               {founderCourses.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -637,7 +631,7 @@ function FoundReportModal({
               id="founder-year"
               value={founderYearLevel}
               onChange={(e) => setFounderYearLevel(e.target.value)}
-              className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              className={`${inputClass} mt-1`}
             >
               {founderYearLevels.map((y) => (
                 <option key={y.value} value={y.value}>
@@ -648,11 +642,7 @@ function FoundReportModal({
           </div>
         </div>
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
+          <button type="button" onClick={onClose} className={buttonSecondaryClass}>
             Cancel
           </button>
           <button
@@ -692,10 +682,7 @@ function ItemDetailModal({
     item.item_type === 'found' && !isTurnedOver && !item.turnover_requested_at
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+    <div className={modalBackdropClass} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -794,10 +781,7 @@ function ItemDetailModal({
           )}
 
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-            <button
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
+            <button onClick={onClose} className={buttonSecondaryClass}>
               Close
             </button>
             {canReportFound && (
@@ -822,7 +806,7 @@ function ItemDetailModal({
               <button
                 onClick={onClaim}
                 disabled={claiming}
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+                className={buttonPrimaryClass}
               >
                 {claiming ? 'Claiming…' : 'Mark as claimed'}
               </button>

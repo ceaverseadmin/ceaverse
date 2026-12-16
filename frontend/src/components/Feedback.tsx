@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, Inbox } from 'lucide-react'
+import { emptyStateClass, eyebrowClass } from '../lib/ui'
 
 export function ErrorState({
   message = 'Something went wrong.',
@@ -27,7 +28,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-16 text-center">
+    <div className={emptyStateClass}>
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 ring-1 ring-brand-100">
         <Inbox className="h-6 w-6" aria-hidden />
       </span>
@@ -54,19 +55,15 @@ export function PageHeader({
   return (
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div className="min-w-0 max-w-2xl">
-        {eyebrow && (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600 sm:text-xs sm:tracking-[0.2em]">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight break-words text-slate-900 sm:text-3xl">
+        {eyebrow && <p className={eyebrowClass}>{eyebrow}</p>}
+        <h1 className="mt-1.5 text-2xl font-bold tracking-tight break-words text-slate-900 sm:text-3xl">
           {title}
         </h1>
         {subtitle && (
           <p className="mt-2 text-sm text-slate-600 sm:text-base">{subtitle}</p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
     </div>
   )
 }

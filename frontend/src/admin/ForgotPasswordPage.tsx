@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { requestPasswordReset } from '../lib/adminServices'
+import { buttonPrimaryClass, inputClass } from '../lib/ui'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -18,7 +19,9 @@ export default function ForgotPasswordPage() {
       await requestPasswordReset(email)
       setSuccess(true)
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to send reset link. Please try again.')
+      setError(
+        err.response?.data?.message || 'Failed to send reset link. Please try again.',
+      )
     } finally {
       setSubmitting(false)
     }
@@ -104,11 +107,12 @@ export default function ForgotPasswordPage() {
                   Reset Link Sent
                 </h2>
                 <p className="mb-6 text-sm text-slate-600">
-                  If that email is registered, we've sent a password reset link. Please check your inbox.
+                  If that email is registered, we've sent a password reset link. Please
+                  check your inbox.
                 </p>
                 <Link
                   to="/admin/login"
-                  className="inline-flex w-full justify-center rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
+                  className={`${buttonPrimaryClass} w-full shadow-brand-600/30`}
                 >
                   Back to Login
                 </Link>
@@ -130,14 +134,14 @@ export default function ForgotPasswordPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                      className={`${inputClass} mt-1`}
                       placeholder="admin@example.com"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+                    className={`${buttonPrimaryClass} w-full shadow-brand-600/30`}
                   >
                     {submitting ? 'Sending…' : 'Send Reset Link'}
                   </button>

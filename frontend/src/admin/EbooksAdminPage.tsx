@@ -18,12 +18,15 @@ import {
 import { apiErrorMessage } from '../lib/api'
 import { toUploadableImage } from '../lib/images'
 import type { Book, BookSearchResult, YoutubeSearchResult } from '../lib/types'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  inputClass,
+  tableContainerClass,
+} from '../lib/ui'
 
 const yearLevels = ['1st', '2nd', '3rd', '4th', '5th']
 const courses = ['BSCpE', 'BSCE', 'BSARCHI', 'BSECE']
-
-const inputClass =
-  'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
 
 export default function EbooksAdminPage() {
   const queryClient = useQueryClient()
@@ -105,10 +108,7 @@ export default function EbooksAdminPage() {
           <h1 className="text-2xl font-bold text-slate-900">Library</h1>
           <p className="mt-1 text-slate-500">Manage the library catalog.</p>
         </div>
-        <button
-          onClick={() => openEditor('new')}
-          className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
-        >
+        <button onClick={() => openEditor('new')} className={buttonPrimaryClass}>
           Add material
         </button>
       </div>
@@ -207,14 +207,12 @@ export default function EbooksAdminPage() {
               })
             }
             saving={saveMutation.isPending}
-            error={
-              saveMutation.isError ? apiErrorMessage(saveMutation.error) : ''
-            }
+            error={saveMutation.isError ? apiErrorMessage(saveMutation.error) : ''}
           />
         </Modal>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className={`mt-6 ${tableContainerClass}`}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
@@ -295,7 +293,7 @@ export default function EbooksAdminPage() {
           <button
             disabled={page <= 1}
             onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-            className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
           >
             Previous
           </button>
@@ -305,7 +303,7 @@ export default function EbooksAdminPage() {
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-            className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
           >
             Next
           </button>
@@ -465,9 +463,7 @@ function BookForm({
   const [file, setFile] = useState<File | null>(null)
   const [fetchingMeta, setFetchingMeta] = useState(false)
   const lastMetaUrl = useRef('')
-  const [importSource, setImportSource] = useState<'youtube' | 'books' | null>(
-    null,
-  )
+  const [importSource, setImportSource] = useState<'youtube' | 'books' | null>(null)
   const [importQuery, setImportQuery] = useState('')
   const [importResults, setImportResults] = useState<
     (YoutubeSearchResult | BookSearchResult)[]
@@ -518,9 +514,7 @@ function BookForm({
       const res = await fetch(thumbnailUrl)
       if (!res.ok) return
       const blob = await res.blob()
-      setCover(
-        new File([blob], 'cover.jpg', { type: blob.type || 'image/jpeg' }),
-      )
+      setCover(new File([blob], 'cover.jpg', { type: blob.type || 'image/jpeg' }))
     } catch {
       // Thumbnail fetch is best-effort.
     }
@@ -546,9 +540,7 @@ function BookForm({
     }
   }
 
-  const applyImportResult = (
-    result: YoutubeSearchResult | BookSearchResult,
-  ) => {
+  const applyImportResult = (result: YoutubeSearchResult | BookSearchResult) => {
     setForm((prev) => ({
       ...prev,
       title: result.title || prev.title,
@@ -616,9 +608,7 @@ function BookForm({
                 }
               }}
               placeholder={
-                importSource === 'youtube'
-                  ? 'Search YouTube videos…'
-                  : 'Search books…'
+                importSource === 'youtube' ? 'Search YouTube videos…' : 'Search books…'
               }
               className={`${inputClass} flex-1`}
             />
@@ -626,14 +616,12 @@ function BookForm({
               type="button"
               onClick={() => void handleImportSearch()}
               disabled={importLoading || !importQuery.trim()}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-60"
+              className={`${buttonPrimaryClass} disabled:cursor-not-allowed`}
             >
               {importLoading ? 'Searching…' : 'Search'}
             </button>
           </div>
-          {importError && (
-            <p className="mt-2 text-xs text-brand-700">{importError}</p>
-          )}
+          {importError && <p className="mt-2 text-xs text-brand-700">{importError}</p>}
           {importSearched && !importLoading && importResults.length === 0 && (
             <p className="mt-2 text-xs text-slate-500">
               No results found. Try a different query.
@@ -642,10 +630,7 @@ function BookForm({
           {importResults.length > 0 && (
             <ul className="mt-3 max-h-64 divide-y divide-slate-200 overflow-y-auto rounded-md bg-white">
               {importResults.map((result) => (
-                <li
-                  key={result.id}
-                  className="flex items-center gap-3 px-3 py-2"
-                >
+                <li key={result.id} className="flex items-center gap-3 px-3 py-2">
                   {result.thumbnail ? (
                     <img
                       src={result.thumbnail}
@@ -667,7 +652,7 @@ function BookForm({
                   <button
                     type="button"
                     onClick={() => applyImportResult(result)}
-                    className="shrink-0 rounded-md bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                    className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
                   >
                     Use
                   </button>
@@ -773,8 +758,8 @@ function BookForm({
           ) : embed ? (
             <p className="mt-1.5 flex items-center gap-2 text-xs text-emerald-700">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-              Embeddable video detected: {embed.providerLabel} — a player preview
-              will show on the material card and detail page.
+              Embeddable video detected: {embed.providerLabel} — a player preview will
+              show on the material card and detail page.
             </p>
           ) : (
             form.url.trim() !== '' && (
@@ -820,7 +805,7 @@ function BookForm({
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className={`${buttonPrimaryClass} disabled:cursor-not-allowed`}
         >
           {saving ? (
             <span className="inline-flex items-center gap-2">
@@ -837,7 +822,7 @@ function BookForm({
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          className={`${buttonSecondaryClass} disabled:opacity-60`}
         >
           Cancel
         </button>

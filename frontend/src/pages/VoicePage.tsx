@@ -6,6 +6,13 @@ import { Modal } from '../components/Modal'
 import { VoicePageSkeleton } from '../components/PublicSkeletons'
 import { categoryLabel, formatDate } from '../lib/format'
 import { fetchVoiceWall, submitVoice } from '../lib/services'
+import {
+  buttonPrimaryClass,
+  buttonSecondaryClass,
+  filterPillClass,
+  inputClass,
+  textareaClass,
+} from '../lib/ui'
 
 const categories = [
   { value: 'ccf', label: 'CCF (Cea Confession File)' },
@@ -52,7 +59,11 @@ export default function VoicePage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    mutation.mutate({ category: composeCategory, content: composeContent, name: composeName })
+    mutation.mutate({
+      category: composeCategory,
+      content: composeContent,
+      name: composeName,
+    })
   }
 
   const openCompose = () => {
@@ -67,11 +78,7 @@ export default function VoicePage() {
         title="Student Voice"
         subtitle="Share your thoughts with the council. Messages appear after review."
         actions={
-          <button
-            type="button"
-            onClick={openCompose}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700"
-          >
+          <button type="button" onClick={openCompose} className={buttonPrimaryClass}>
             <Plus className="h-4 w-4" aria-hidden />
             New
           </button>
@@ -90,11 +97,7 @@ export default function VoicePage() {
           <button
             key={c.value}
             onClick={() => setCategory(c.value)}
-            className={`rounded-xl px-3 py-1.5 text-sm font-medium transition ${
-              category === c.value
-                ? 'bg-slate-900 text-white shadow-sm shadow-slate-900/20'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-            }`}
+            className={filterPillClass(category === c.value)}
           >
             {c.label}
           </button>
@@ -115,7 +118,7 @@ export default function VoicePage() {
         {data?.map((message) => (
           <div
             key={message.id}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition hover:border-brand-100"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition-colors duration-200 hover:border-brand-100"
           >
             <div className="flex items-center justify-between">
               <span
@@ -185,7 +188,7 @@ export default function VoicePage() {
                 onChange={(e) => setComposeContent(e.target.value)}
                 rows={4}
                 placeholder="Write your message…"
-                className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${textareaClass} mt-1`}
               />
             </div>
             <div>
@@ -200,21 +203,21 @@ export default function VoicePage() {
                 value={composeName}
                 onChange={(e) => setComposeName(e.target.value)}
                 placeholder="Stays anonymous if blank"
-                className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className={`${inputClass} mt-1`}
               />
             </div>
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setComposeOpen(false)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                className={buttonSecondaryClass}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!composeContent.trim() || mutation.isPending}
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/30 transition hover:bg-brand-700 disabled:opacity-50"
+                className={buttonPrimaryClass}
               >
                 {mutation.isPending ? 'Submitting…' : 'Share'}
               </button>
