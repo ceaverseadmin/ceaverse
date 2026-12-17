@@ -195,6 +195,51 @@ class TestGoogleBooksSearch:
         assert mock_get.call_args.kwargs["params"]["key"] == "books-key"
 
 
+LISTS_URL = "/api/ebooks/admin/fetch/lists/"
+
+
+class TestCuratedListsSearch:
+    MARKDOWN = """# Title
+
+### Algorithms & Data Structures
+
+* [Algorithms](https://example.com/algorithms) - Jeff Erickson (PDF)
+* [Data Structures](https://example.com/ds) - Wikibooks
+
+### Machine Learning
+
+- [Deep Learning Book](https://example.com/dl) - Goodfellow et al.
+"""
+
+    def test_returns_parsed_matches(self, api_client, admin_headers):
+        from ebooks import views
+
+        views._curated_cache.clear()
+        markdown_resp = MagicMock()
+        markdown_resp.status_code = 200
+        markdown_resp.text = self.MARKDOWN
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.return_value = markdown_resp
+            response = api_client.get(LISTS_URL, {"q": "learning"}, **admin_headers)
+        assert response.status_code == status.HTTP_200_OK
+        results = env(response)["data"]["results"]
+        assert len(results) == 1
+        assert results[0]["title"] == "Deep Learning Book"
+        assert results[0]["url"] == "https://example.com/dl"
+        assert results[0]["author"] == "Goodfellow et al."
+        assert results[0]["section"] == "Machine Learning"
+        assert results[0]["publisher"] == "Free Programming Books"
+
+    def test_upstream_failure(self, api_client, admin_headers):
+        from ebooks import views
+
+        views._curated_cache.clear()
+        with patch("ebooks.views.requests.get") as mock_get:
+            mock_get.return_value = _mock_response({}, status_code=500)
+            response = api_client.get(LISTS_URL, {"q": "x"}, **admin_headers)
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+
+
 class TestFetchPermissions:
     def test_anonymous_cannot_search(self, api_client):
         response = api_client.get(YOUTUBE_URL, {"q": "x"})

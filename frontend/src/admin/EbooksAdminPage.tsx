@@ -20,6 +20,7 @@ import {
   fetchBookCategoriesAdmin,
   fetchBooksAdmin,
   fetchBooksResults,
+  fetchCuratedListResults,
   fetchYoutubeResults,
   updateBook,
 } from '../lib/adminServices'
@@ -473,7 +474,9 @@ function BookForm({
   const [file, setFile] = useState<File | null>(null)
   const [fetchingMeta, setFetchingMeta] = useState(false)
   const lastMetaUrl = useRef('')
-  const [importSource, setImportSource] = useState<'youtube' | 'books' | null>(null)
+  const [importSource, setImportSource] = useState<
+    'youtube' | 'books' | 'lists' | null
+  >(null)
   const [importQuery, setImportQuery] = useState('')
   const [importResults, setImportResults] = useState<
     (YoutubeSearchResult | BookSearchResult)[]
@@ -540,7 +543,9 @@ function BookForm({
       const results =
         importSource === 'youtube'
           ? await fetchYoutubeResults(q)
-          : await fetchBooksResults(q)
+          : importSource === 'books'
+            ? await fetchBooksResults(q)
+            : await fetchCuratedListResults(q)
       setImportResults(results)
     } catch (err) {
       setImportResults([])
@@ -558,6 +563,10 @@ function BookForm({
         yt.published_at ? formatDate(yt.published_at) : '',
         yt.view_count != null ? `${formatViewCount(yt.view_count)} views` : '',
       ].filter(Boolean)
+    }
+    if (importSource === 'lists') {
+      const list = result as BookSearchResult
+      return [list.section || '', list.publisher || ''].filter(Boolean)
     }
     const book = result as BookSearchResult
     return [
@@ -609,7 +618,7 @@ function BookForm({
       )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-slate-500">Quick import:</span>
-        {(['youtube', 'books'] as const).map((source) => (
+        {(['youtube', 'books', 'lists'] as const).map((source) => (
           <button
             key={source}
             type="button"
@@ -625,7 +634,11 @@ function BookForm({
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            {source === 'youtube' ? 'YouTube' : 'Google Books'}
+            {source === 'youtube'
+              ? 'YouTube'
+              : source === 'books'
+                ? 'Google Books'
+                : 'Free lists'}
           </button>
         ))}
       </div>
@@ -643,7 +656,11 @@ function BookForm({
                 }
               }}
               placeholder={
-                importSource === 'youtube' ? 'Search YouTube videos…' : 'Search books…'
+                importSource === 'youtube'
+                  ? 'Search YouTube videos…'
+                  : importSource === 'books'
+                    ? 'Search books…'
+                    : 'Search free book/course lists…'
               }
               className={`${inputClass} flex-1`}
             />

@@ -5,6 +5,8 @@ books. The queryset automatically hides inactive books from the public, while
 the admin endpoint exposes the full catalog.
 """
 import logging
+import re
+import time
 
 import requests
 from accounts.permissions import IsAdminOrHigher, IsAdminOrReadOnly
@@ -23,6 +25,25 @@ YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
 YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 GOOGLE_BOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
 EXTERNAL_API_TIMEOUT = 10
+
+# Curated markdown lists fetched from public GitHub repos (no API key needed).
+CURATED_LIST_SOURCES = [
+    {
+        "label": "Free Programming Books",
+        "url": "https://raw.githubusercontent.com/EbookFoundation/free-programming-books/main/books/free-programming-books-subjects.md",
+    },
+    {
+        "label": "Free Programming Books (by language)",
+        "url": "https://raw.githubusercontent.com/EbookFoundation/free-programming-books/main/books/free-programming-books-langs.md",
+    },
+]
+CURATED_CACHE_TTL = 3600
+_curated_cache = {}
+
+_ENTRY_RE = re.compile(r"^\s*[*-]\s+\[([^\]]+)\]\((https?://[^)\s]+)\)(.*)$")
+_HEADING_RE = re.compile(r"^#{2,4}\s+(.+?)\s*#*\s*$")
+_META_RE = re.compile(r"\s+-\s+(.+)$")
+_TAG_RE = re.compile(r"\*\([^)]*\)\*|\([^)]*\)|\*")
 
 
 class CategoryListMixin:
@@ -287,3 +308,98 @@ class GoogleBooksSearchView(_ExternalSearchView):
                 }
             )
         return Response({"results": results})
+
+
+def _parse_markdown_entries(text):
+    """Extract ``[title](url) - author`` entries and their section headings."""
+    entries = []
+    section = ""
+    for line in text.splitlines():
+        heading = _HEADING_RE.match(line)
+        if heading:
+            section = heading.group(1)
+            continue
+        match = _ENTRY_RE.match(line)
+        if not match:
+            continue
+        title, url, rest = match.groups()
+        meta = _META_RE.match(rest)
+        author = _TAG_RE.sub("", meta.group(1)).strip() if meta else ""
+        entries.append(
+            {
+                "title": title.strip(),
+                "url": url.strip(),
+                "author": author,
+                "section": section,
+            }
+        )
+    return entries
+
+
+def _curated_entries(url):
+    """Fetch and cache parsed entries for a curated list URL."""
+    now = time.time()
+    cached = _curated_cache.get(url)
+    if cached and now - cached[0] < CURATED_CACHE_TTL:
+        return cached[1]
+    try:
+        response = requests.get(url, timeout=EXTERNAL_API_TIMEOUT)
+    except requests.RequestException as exc:
+        logger.warning("Curated list unreachable %s: %s", url, exc)
+        return cached[1] if cached else []
+    if response.status_code != 200:
+        logger.warning(
+            "Curated list error %s: %s", response.status_code, response.text[:200]
+        )
+        return cached[1] if cached else []
+    entries = _parse_markdown_entries(response.text)
+    _curated_cache[url] = (now, entries)
+    return entries
+
+
+class CuratedListsSearchView(_ExternalSearchView):
+    """Search curated free book/course lists hosted on GitHub (admin only)."""
+
+    def get(self, request):
+        query, error = self._query(request)
+        if error:
+            return error
+        needle = query.lower()
+        matches = []
+        seen_urls = set()
+        reachable = False
+        for source in CURATED_LIST_SOURCES:
+            entries = _curated_entries(source["url"])
+            if entries:
+                reachable = True
+            for entry in entries:
+                if entry["url"] in seen_urls:
+                    continue
+                haystack = " ".join(
+                    [entry["title"], entry["author"], entry["section"]]
+                ).lower()
+                if needle not in haystack:
+                    continue
+                seen_urls.add(entry["url"])
+                matches.append(
+                    {
+                        "id": f"{source['label']}:{entry['url']}",
+                        "title": entry["title"],
+                        "author": entry["author"],
+                        "description": "",
+                        "thumbnail": "",
+                        "url": entry["url"],
+                        "publisher": source["label"],
+                        "section": entry["section"],
+                    }
+                )
+        if not reachable:
+            return _external_error("The curated resource lists are unreachable.")
+
+        matches.sort(
+            key=lambda item: (
+                not item["title"].lower().startswith(needle),
+                item["title"].lower(),
+            )
+        )
+        return Response({"results": matches[:10]})

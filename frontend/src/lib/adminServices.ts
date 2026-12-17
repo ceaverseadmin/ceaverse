@@ -342,6 +342,16 @@ export async function fetchBooksResults(query: string): Promise<BookSearchResult
   return unwrap(data).results
 }
 
+export async function fetchCuratedListResults(
+  query: string,
+): Promise<BookSearchResult[]> {
+  const { data } = await api.get<ApiEnvelope<FetchResults<BookSearchResult>>>(
+    '/ebooks/admin/fetch/lists/',
+    { params: { q: query } },
+  )
+  return unwrap(data).results
+}
+
 // ---------------------------------------------------------------------------
 // Lost & Found (admin)
 // ---------------------------------------------------------------------------
