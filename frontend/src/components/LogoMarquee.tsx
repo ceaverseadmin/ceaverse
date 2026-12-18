@@ -26,13 +26,13 @@ export function LogoMarquee() {
         {[...orgs, ...orgs].map((org, index) => {
           const href = org.facebook_url || org.url || null
           const inner = (
-            <div className="mr-8 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-2 ring-1 ring-slate-200 transition duration-200 group-hover:scale-105 group-hover:ring-brand-300 sm:h-24 sm:w-24 sm:p-2.5">
+            <div className="mr-8 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-slate-200 transition duration-200 group-hover:scale-105 group-hover:ring-brand-300 sm:h-24 sm:w-24">
               {org.logo ? (
                 <img
                   src={org.logo}
                   alt={index < orgs.length ? org.name : ''}
                   loading="lazy"
-                  className="h-full w-full object-contain"
+                  className="h-full w-full object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-slate-300">
