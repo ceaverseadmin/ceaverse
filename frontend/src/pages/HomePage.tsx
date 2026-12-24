@@ -29,6 +29,8 @@ interface PublicStats {
   rooms: number
   buildings: number
   items_returned: number
+  open_reports: number
+  voice_messages: number
 }
 
 interface HeroPortalItem {
@@ -145,15 +147,18 @@ export default function HomePage() {
     rooms: 0,
     buildings: 0,
     items_returned: 0,
+    open_reports: 0,
+    voice_messages: 0,
   }
 
-  const MIN_STAT_VALUE = 5
   const heroStats = [
     { value: stats.books, suffix: '+', label: 'Study Materials' },
     { value: stats.rooms, suffix: '+', label: 'Laboratory Rooms' },
     { value: stats.buildings, suffix: '', label: 'Buildings Mapped' },
     { value: stats.items_returned, suffix: '+', label: 'Items Returned' },
-  ].filter((stat) => stat.value >= MIN_STAT_VALUE)
+    { value: stats.open_reports, suffix: '', label: 'Open Reports' },
+    { value: stats.voice_messages, suffix: '+', label: 'Messages Shared' },
+  ].filter((stat) => stat.value > 0)
 
   return (
     <div>

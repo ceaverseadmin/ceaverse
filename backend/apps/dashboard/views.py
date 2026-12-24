@@ -92,6 +92,12 @@ class PublicStatsView(APIView):
                     "items_returned": LostFoundItem.objects.filter(
                         status=LostFoundItem.Status.RESOLVED
                     ).count(),
+                    "open_reports": LostFoundItem.objects.filter(
+                        status=LostFoundItem.Status.OPEN
+                    ).count(),
+                    "voice_messages": VoiceSubmission.objects.filter(
+                        status=VoiceSubmission.Status.PUBLISHED
+                    ).count(),
                 },
                 "errors": None,
             }
