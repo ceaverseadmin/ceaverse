@@ -61,6 +61,11 @@ export async function fetchBookCategories(): Promise<string[]> {
   return unwrap(data)
 }
 
+export async function fetchBookSubjects(): Promise<string[]> {
+  const { data } = await api.get<ApiEnvelope<string[]>>('/ebooks/subjects/')
+  return unwrap(data)
+}
+
 // ---------------------------------------------------------------------------
 // Lost & Found
 // ---------------------------------------------------------------------------

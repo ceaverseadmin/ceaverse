@@ -6,7 +6,7 @@ import BookCard from '../components/BookCard'
 import { EmptyState, ErrorState, PageHeader } from '../components/Feedback'
 import { EbooksPageSkeleton } from '../components/PublicSkeletons'
 import { mergeCategoryOptions } from '../lib/format'
-import { fetchBookCategories, fetchBooks } from '../lib/services'
+import { fetchBookCategories, fetchBookSubjects, fetchBooks } from '../lib/services'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { inputClass, selectClass } from '../lib/ui'
 
@@ -36,6 +36,7 @@ export default function EbooksPage() {
   const category = searchParams.get('category') ?? ''
   const yearLevel = searchParams.get('year_level') ?? ''
   const course = searchParams.get('course') ?? ''
+  const subject = searchParams.get('subject') ?? ''
   const search = searchParams.get('search') ?? ''
 
   const [searchInput, setSearchInput] = useState(search)
@@ -74,18 +75,30 @@ export default function EbooksPage() {
     staleTime: 10 * 60_000,
   })
 
+  const { data: dynamicSubjects } = useQuery({
+    queryKey: ['book-subjects'],
+    queryFn: fetchBookSubjects,
+    staleTime: 10 * 60_000,
+  })
+
   const categories = [
     { value: '', label: 'All' },
     ...mergeCategoryOptions(dynamicCategories),
   ]
 
+  const subjects = [
+    { value: '', label: 'All Subjects' },
+    ...(dynamicSubjects ?? []).map((s) => ({ value: s, label: s })),
+  ]
+
   const { data, isLoading, isError, isRefetching, refetch } = useQuery({
-    queryKey: ['library', category, yearLevel, course, search],
+    queryKey: ['library', category, yearLevel, course, subject, search],
     queryFn: () =>
       fetchBooks({
         category: category || undefined,
         year_level: yearLevel || undefined,
         course: course || undefined,
+        subject: subject || undefined,
         search: search || undefined,
       }),
     staleTime: 10 * 60_000,
@@ -99,7 +112,7 @@ export default function EbooksPage() {
       return next
     })
 
-  const hasFilters = Boolean(category || yearLevel || course || search)
+  const hasFilters = Boolean(category || yearLevel || course || subject || search)
 
   const clearFilters = () => {
     setSearchInput('')
@@ -115,7 +128,7 @@ export default function EbooksPage() {
       />
 
       <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-3 shadow-card sm:p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr] [&>*]:min-w-0">
           <div>
             <label htmlFor="library-search" className={fieldLabelClass}>
               Search
@@ -138,13 +151,13 @@ export default function EbooksPage() {
           </div>
           <div>
             <label htmlFor="library-category" className={fieldLabelClass}>
-              Subject
+              Category
             </label>
             <select
               id="library-category"
               value={category}
               onChange={(e) => setParam('category', e.target.value)}
-              aria-label="Filter by subject"
+              aria-label="Filter by category"
               className={`${selectClass} py-2.5`}
             >
               {categories.map((c) => (
@@ -186,6 +199,24 @@ export default function EbooksPage() {
               {courses.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="library-subject" className={fieldLabelClass}>
+              Subject
+            </label>
+            <select
+              id="library-subject"
+              value={subject}
+              onChange={(e) => setParam('subject', e.target.value)}
+              aria-label="Filter by subject"
+              className={`${selectClass} py-2.5`}
+            >
+              {subjects.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
                 </option>
               ))}
             </select>

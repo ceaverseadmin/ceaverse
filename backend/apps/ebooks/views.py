@@ -69,6 +69,25 @@ class CategoryListMixin:
             }
         )
 
+    @action(detail=False, methods=["get"])
+    def subjects(self, request):
+        """Distinct non-empty subject values for filter dropdowns."""
+        values = (
+            self.get_queryset()
+            .exclude(subject="")
+            .values_list("subject", flat=True)
+            .distinct()
+            .order_by("subject")
+        )
+        return Response(
+            {
+                "success": True,
+                "message": None,
+                "data": list(values),
+                "errors": None,
+            }
+        )
+
 
 class BookViewSet(AuditLogMixin, CategoryListMixin, viewsets.ModelViewSet):
     queryset = Book.objects.all()
