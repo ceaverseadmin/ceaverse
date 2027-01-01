@@ -11,4 +11,5 @@ export const LostFoundAdminPage = lazy(() => import('./admin/LostFoundAdminPage'
 export const VoiceAdminPage = lazy(() => import('./admin/VoiceAdminPage'))
 export const ContentPage = lazy(() => import('./admin/ContentPage'))
 export const NavigateAdminPage = lazy(() => import('./admin/NavigateAdminPage'))
+export const ChatbotPage = lazy(() => import('./admin/ChatbotPage'))
 export const UsersPage = lazy(() => import('./admin/UsersPage'))

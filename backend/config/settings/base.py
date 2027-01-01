@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "wayfinding",
     "floorplans",
     "dashboard",
+    "chatbot",
 ]
 
 MIDDLEWARE = [
@@ -98,6 +99,16 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
 }
+
+# Read-only Postgres role used only by the chatbot (see docs/chatbot.md).
+if env("CHATBOT_DATABASE_URL", default=""):
+    DATABASES["chatbot"] = env.db("CHATBOT_DATABASE_URL")
+    DATABASES["chatbot"]["TEST"] = {"MIRROR": "default"}
+
+CHATBOT_LLM_BASE_URL = env("CHATBOT_LLM_BASE_URL", default="https://api.openai.com/v1")
+CHATBOT_LLM_API_KEY = env("CHATBOT_LLM_API_KEY", default="")
+CHATBOT_LLM_MODEL = env("CHATBOT_LLM_MODEL", default="")
+CHATBOT_PUBLIC_DAILY_LIMIT = env.int("CHATBOT_PUBLIC_DAILY_LIMIT", default=200)
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -187,6 +198,8 @@ REST_FRAMEWORK = {
         "user": "1000/hour",
         "login": "10/minute",
         "submit": "500/hour",
+        "chatbot": "20/minute",
+        "chatbot_public": "5/minute",
     },
     "DEFAULT_RENDERER_CLASSES": ("common.renderers.ApiRenderer",),
     "EXCEPTION_HANDLER": "common.exceptions.api_exception_handler",

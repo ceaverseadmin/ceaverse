@@ -17,6 +17,7 @@ import ActivityLogsPage from './admin/ActivityLogsPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import {
+  ChatbotPage,
   ContentPage,
   EbookDetailPage,
   EbooksAdminPage,
@@ -45,6 +46,7 @@ const publicRoutes: RouteObject = {
     { path: '/lost-found/submit', element: withSuspense(<LostFoundSubmitPage />) },
     { path: '/voice', element: withSuspense(<VoicePage />) },
     { path: '/navigate', element: withSuspense(<NavigatePage />) },
+    { path: '/ask', element: withSuspense(<ChatbotPage isPublic />) },
     {
       path: '/floor-plans',
       element: <Navigate to="/navigate" replace />,
@@ -88,6 +90,10 @@ const adminRoutes: RouteObject = {
             },
             { path: 'admin', element: <AdminManagementPage /> },
             { path: 'users', element: withSuspense(<UsersPage />) },
+            {
+              path: 'assistant',
+              element: withSuspense(<ChatbotPage />),
+            },
             { path: 'profile', element: <ProfilePage /> },
             { path: 'activity-logs', element: <ActivityLogsPage /> },
           ],

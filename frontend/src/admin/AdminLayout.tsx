@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   Activity,
+  Bot,
   FileText,
   LayoutDashboard,
   LibraryBig,
@@ -26,6 +27,7 @@ const links = [
   { to: '/admin/voice', label: 'Student Voice', icon: MessageSquareText },
   { to: '/admin/content', label: 'Site Content', icon: FileText },
   { to: '/admin/navigate', label: 'Navigate', icon: Map },
+  { to: '/admin/assistant', label: 'Assistant', icon: Bot },
   { to: '/admin/admin', label: 'Admin Management', superOnly: true, icon: ShieldCheck },
   { to: '/admin/users', label: 'Users', superOnly: true, icon: Users },
   {

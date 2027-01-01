@@ -31,6 +31,7 @@ const PUBLIC_API_PATHS = [
   '/landing/feedback',
   '/lost-found/items',
   '/voice',
+  '/chatbot/public',
 ]
 
 /**

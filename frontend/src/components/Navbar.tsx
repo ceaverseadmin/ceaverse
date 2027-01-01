@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
+  Bot,
   Download,
   Home,
   LibraryBig,
@@ -20,6 +21,7 @@ const links = [
   { to: '/navigate', label: 'Navigate', icon: Map },
   { to: '/lost-found', label: 'Lost & Found', icon: PackageSearch },
   { to: '/voice', label: 'Student Voice', icon: MessageSquareText },
+  { to: '/ask', label: 'Ask', icon: Bot },
 ]
 
 export default function Navbar() {

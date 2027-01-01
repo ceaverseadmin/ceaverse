@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/floorplans/", include("floorplans.urls")),
     path("api/wayfinding/", include("wayfinding.urls")),
     path("api/dashboard/", include("dashboard.urls")),
+    path("api/chatbot/", include("chatbot.urls")),
 ]
 
 if settings.DEBUG:
