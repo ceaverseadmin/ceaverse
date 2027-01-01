@@ -40,6 +40,7 @@ class BookSerializer(serializers.ModelSerializer):
             "category",
             "year_level",
             "course",
+            "subject",
             "pages",
             "is_active",
             "order",

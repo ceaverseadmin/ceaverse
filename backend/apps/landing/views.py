@@ -6,6 +6,8 @@ restricted to staff roles via the section and list viewsets.
 import logging
 from urllib.parse import urlparse
 
+from accounts.audit import AuditLogMixin, log_action
+from accounts.models import ActivityLog
 from accounts.permissions import IsAdminOrHigher
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -82,6 +84,16 @@ class SingletonSectionView(RetrieveUpdateAPIView):
     def get_object(self):
         return self.model_class.load()
 
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        log_action(
+            self.request.user,
+            ActivityLog.Action.UPDATE,
+            model_name=self.model_class.__name__,
+            object_id=instance.pk,
+            request=self.request,
+        )
+
 
 class HeroView(SingletonSectionView):
     model_class = Hero
@@ -116,7 +128,7 @@ class SubOrganizationListView(ListAPIView):
     queryset = SubOrganization.objects.filter(is_active=True)
 
 
-class SubOrganizationAdminViewSet(viewsets.ModelViewSet):
+class SubOrganizationAdminViewSet(AuditLogMixin, viewsets.ModelViewSet):
     queryset = SubOrganization.objects.all()
     serializer_class = SubOrganizationAdminSerializer
     permission_classes = (IsAdminOrHigher,)
@@ -292,7 +304,7 @@ class FeedbackView(APIView):
         )
 
 
-class ServiceCardViewSet(viewsets.ModelViewSet):
+class ServiceCardViewSet(AuditLogMixin, viewsets.ModelViewSet):
     queryset = ServiceCard.objects.all()
     serializer_class = ServiceCardSerializer
     permission_classes = (IsAdminOrHigher,)
@@ -302,7 +314,7 @@ class ServiceCardViewSet(viewsets.ModelViewSet):
     ordering = ["order", "created_at"]
 
 
-class DownloadableLinkViewSet(viewsets.ModelViewSet):
+class DownloadableLinkViewSet(AuditLogMixin, viewsets.ModelViewSet):
     queryset = DownloadableLink.objects.all()
     serializer_class = DownloadableLinkSerializer
     permission_classes = (IsAdminOrHigher,)

@@ -20,7 +20,7 @@ const yearLevels = [
 ]
 
 const courses = [
-  { value: '', label: 'All Courses' },
+  { value: '', label: 'All Programs' },
   { value: 'BSCpE', label: 'BSCpE' },
   { value: 'BSCE', label: 'BSCE' },
   { value: 'BSARCHI', label: 'BSARCHI' },
@@ -174,13 +174,13 @@ export default function EbooksPage() {
           </div>
           <div>
             <label htmlFor="library-course" className={fieldLabelClass}>
-              Course
+              Program
             </label>
             <select
               id="library-course"
               value={course}
               onChange={(e) => setParam('course', e.target.value)}
-              aria-label="Filter by course"
+              aria-label="Filter by program"
               className={`${selectClass} py-2.5`}
             >
               {courses.map((c) => (

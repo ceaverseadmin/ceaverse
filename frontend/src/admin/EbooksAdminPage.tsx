@@ -178,7 +178,7 @@ export default function EbooksAdminPage() {
           }}
           className={inputClass}
         >
-          <option value="">All courses</option>
+          <option value="">All programs</option>
           {courses.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -237,7 +237,10 @@ export default function EbooksAdminPage() {
               </th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">Year</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">
-                Course
+                Program
+              </th>
+              <th className="px-4 py-3 text-left font-semibold text-slate-600">
+                Subject
               </th>
               <th className="px-4 py-3 text-left font-semibold text-slate-600">
                 Status
@@ -257,6 +260,7 @@ export default function EbooksAdminPage() {
                 </td>
                 <td className="px-4 py-3 text-slate-600">{book.year_level || '—'}</td>
                 <td className="px-4 py-3 text-slate-600">{book.course || '—'}</td>
+                <td className="px-4 py-3 text-slate-600">{book.subject || '—'}</td>
                 <td className="px-4 py-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -465,6 +469,7 @@ function BookForm({
     category: book?.category ?? 'textbook',
     year_level: book?.year_level ?? '',
     course: book?.course ?? '',
+    subject: book?.subject ?? '',
     pages: book?.pages?.toString() ?? '',
     order: book?.order?.toString() ?? '0',
     is_active: book?.is_active ?? true,
@@ -755,13 +760,19 @@ function BookForm({
           onChange={(e) => update('course', e.target.value)}
           className={inputClass}
         >
-          <option value="">Course</option>
+          <option value="">Program</option>
           {courses.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
         </select>
+        <input
+          placeholder="Subject (optional)"
+          value={form.subject}
+          onChange={(e) => update('subject', e.target.value)}
+          className={inputClass}
+        />
         <input
           type="number"
           placeholder="Pages"

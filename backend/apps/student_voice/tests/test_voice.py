@@ -58,8 +58,14 @@ class TestPublicSubmission:
         response = api_client.post(WALL_URL, submit_payload(), format="json")
         assert response.status_code == status.HTTP_201_CREATED
         data = env(response)["data"]
-        assert data["status"] == VoiceSubmission.Status.PENDING
+        assert data["status"] == VoiceSubmission.Status.PUBLISHED
         assert VoiceSubmission.objects.count() == 1
+
+    def test_new_submission_appears_on_wall_immediately(self, api_client):
+        api_client.post(WALL_URL, submit_payload(), format="json")
+        response = api_client.get(WALL_URL)
+        contents = [m["content"] for m in env(response)["data"]]
+        assert contents == ["Please add more sockets."]
 
     def test_anonymous_by_default(self, api_client):
         api_client.post(WALL_URL, submit_payload(), format="json")

@@ -265,6 +265,16 @@ class LostFoundItemViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "updated_at"]
     ordering = ["-created_at"]
 
+    def perform_create(self, serializer):
+        item = serializer.save()
+        log_action(
+            self.request.user,
+            ActivityLog.Action.CREATE,
+            model_name="LostFoundItem",
+            object_id=item.id,
+            request=self.request,
+        )
+
     def perform_update(self, serializer):
         old_status = serializer.instance.status
         old_turned_over_at = serializer.instance.turned_over_at

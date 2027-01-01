@@ -9,8 +9,10 @@ import re
 import time
 
 import requests
+from accounts.audit import AuditLogMixin
 from accounts.permissions import IsAdminOrHigher, IsAdminOrReadOnly
 from django.conf import settings
+from django.db.models import Q
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -68,12 +70,12 @@ class CategoryListMixin:
         )
 
 
-class BookViewSet(CategoryListMixin, viewsets.ModelViewSet):
+class BookViewSet(AuditLogMixin, CategoryListMixin, viewsets.ModelViewSet):
     queryset = Book.objects.all()
     serializer_class = BookSerializer
     permission_classes = (IsAdminOrReadOnly,)
     http_method_names = ["get", "post", "patch", "delete"]
-    filterset_fields = ["category", "year_level", "course", "is_active"]
+    filterset_fields = ["category", "year_level", "subject", "is_active"]
     search_fields = ["title", "author", "description"]
     ordering_fields = ["order", "created_at", "title"]
     ordering = ["order", "-created_at"]
@@ -83,17 +85,24 @@ class BookViewSet(CategoryListMixin, viewsets.ModelViewSet):
         user = self.request.user
         if not (user and user.is_authenticated and user.is_administrator):
             queryset = queryset.filter(is_active=True)
+        # Blank course means "for all programs": include those books when a
+        # specific program filter is applied.
+        course = self.request.query_params.get("course")
+        if course:
+            queryset = queryset.filter(Q(course=course) | Q(course=""))
         return queryset
 
 
-class BookAdminViewSet(CategoryListMixin, viewsets.ModelViewSet):
+class BookAdminViewSet(
+    AuditLogMixin, CategoryListMixin, viewsets.ModelViewSet
+):
     """Full catalog for administrators, including hidden books."""
 
     queryset = Book.objects.all()
     serializer_class = BookSerializer
     permission_classes = (IsAdminOrHigher,)
     http_method_names = ["get", "post", "patch", "delete"]
-    filterset_fields = ["category", "year_level", "course", "is_active"]
+    filterset_fields = ["category", "year_level", "course", "subject", "is_active"]
     search_fields = ["title", "author", "description"]
     ordering_fields = ["order", "created_at", "title"]
     ordering = ["order", "-created_at"]

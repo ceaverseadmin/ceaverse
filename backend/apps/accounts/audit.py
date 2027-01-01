@@ -2,6 +2,51 @@
 from .models import ActivityLog
 
 
+class AuditLogMixin:
+    """Log CREATE/UPDATE/DELETE for admin ModelViewSet mutations.
+
+    Mix into viewsets that should audit every write. Viewsets with custom
+    ``perform_update``/``perform_destroy`` logic (e.g. status transitions)
+    should keep their own implementations instead.
+    """
+
+    def _audit_model_name(self):
+        queryset = getattr(self, "queryset", None)
+        if queryset is not None:
+            return queryset.model.__name__
+        return ""
+
+    def perform_create(self, serializer):
+        instance = serializer.save()
+        log_action(
+            self.request.user,
+            ActivityLog.Action.CREATE,
+            model_name=self._audit_model_name(),
+            object_id=instance.pk,
+            request=self.request,
+        )
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        log_action(
+            self.request.user,
+            ActivityLog.Action.UPDATE,
+            model_name=self._audit_model_name(),
+            object_id=instance.pk,
+            request=self.request,
+        )
+
+    def perform_destroy(self, instance):
+        log_action(
+            self.request.user,
+            ActivityLog.Action.DELETE,
+            model_name=self._audit_model_name(),
+            object_id=instance.pk,
+            request=self.request,
+        )
+        instance.delete()
+
+
 def log_action(user, action, model_name="", object_id=None, details=None, request=None):
     """Persist an audit record. `user` may be an AnonymousUser."""
     return ActivityLog.objects.create(

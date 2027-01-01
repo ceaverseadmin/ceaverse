@@ -1,4 +1,5 @@
 """Wayfinding views."""
+from accounts.audit import AuditLogMixin
 from accounts.permissions import IsAdminOrReadOnly
 from rest_framework import viewsets
 
@@ -6,7 +7,7 @@ from .models import RoomLocation
 from .serializers import RoomLocationSerializer
 
 
-class RoomLocationViewSet(viewsets.ModelViewSet):
+class RoomLocationViewSet(AuditLogMixin, viewsets.ModelViewSet):
     queryset = (
         RoomLocation.objects.select_related("building")
         .prefetch_related("images")

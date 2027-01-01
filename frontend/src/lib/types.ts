@@ -114,6 +114,7 @@ export interface Book {
   category: string
   year_level: string
   course: string
+  subject: string
   pages: number | null
   is_active: boolean
   order: number
@@ -125,6 +126,7 @@ export interface BookFilters {
   category?: string
   year_level?: string
   course?: string
+  subject?: string
   is_active?: boolean
   search?: string
   page?: number

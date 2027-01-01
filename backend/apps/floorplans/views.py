@@ -1,4 +1,5 @@
 """Floor plan views."""
+from accounts.audit import AuditLogMixin
 from accounts.permissions import IsAdminOrReadOnly
 from rest_framework import viewsets
 
@@ -10,7 +11,7 @@ from .serializers import (
 )
 
 
-class BuildingViewSet(viewsets.ModelViewSet):
+class BuildingViewSet(AuditLogMixin, viewsets.ModelViewSet):
     queryset = Building.objects.all()
     serializer_class = BuildingSerializer
     permission_classes = (IsAdminOrReadOnly,)
@@ -36,7 +37,7 @@ class BuildingViewSet(viewsets.ModelViewSet):
         return queryset
 
 
-class FloorPlanViewSet(viewsets.ModelViewSet):
+class FloorPlanViewSet(AuditLogMixin, viewsets.ModelViewSet):
     queryset = FloorPlan.objects.all()
     serializer_class = FloorPlanSerializer
     permission_classes = (IsAdminOrReadOnly,)

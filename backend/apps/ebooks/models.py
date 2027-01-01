@@ -53,6 +53,7 @@ class Book(models.Model):
     course = models.CharField(
         max_length=10, choices=Course.choices, blank=True, default=""
     )
+    subject = models.CharField(max_length=120, blank=True, default="")
     pages = models.PositiveIntegerField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0)

@@ -61,7 +61,7 @@ export default function VoicePage() {
       setComposeName('')
       setComposeContent('')
       mutation.reset()
-      toast.success('Submitted for review — it will appear on the wall once approved.')
+      toast.success('Posted — your message is now live on the wall.')
     },
     onError: () => {
       toast.error('Could not submit your message. Please try again.')
@@ -97,7 +97,7 @@ export default function VoicePage() {
       <PageHeader
         eyebrow="Community"
         title="Student Voice"
-        subtitle="Share your thoughts with the council. Messages appear after review."
+        subtitle="Share your thoughts with the council. Messages appear on the wall instantly."
         actions={
           <button type="button" onClick={openCompose} className={buttonPrimaryClass}>
             <Send className="h-4 w-4" aria-hidden />
@@ -108,13 +108,13 @@ export default function VoicePage() {
 
       <p className="mt-4 flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50/70 px-4 py-2.5 text-sm text-brand-800">
         <ShieldCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-        Posts are anonymous and reviewed before publishing.
+        Posts may be anonymous and appear on the wall right away.
       </p>
 
       {posted && (
         <p className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <Megaphone className="h-4 w-4 shrink-0" aria-hidden />
-          Message received! It will appear on the wall after review.
+          Message posted! It is now live on the wall.
         </p>
       )}
 
@@ -137,7 +137,7 @@ export default function VoicePage() {
         <div className="mt-6">
           <EmptyState
             title="No published messages yet"
-            description="Posts are anonymous and reviewed before publishing — yours could be the first."
+            description="Posts may be anonymous and appear on the wall right away — yours could be the first."
           />
         </div>
       )}

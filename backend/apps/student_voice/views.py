@@ -47,13 +47,11 @@ class VoiceWallView(APIView):
     def post(self, request):
         serializer = VoiceSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        submission = serializer.save()
+        submission = serializer.save(status=VoiceSubmission.Status.PUBLISHED)
         return Response(
             {
                 "success": True,
-                "message": (
-                    "Message received. It will appear on the wall after review."
-                ),
+                "message": "Message posted. It is now live on the wall.",
                 "data": VoiceSubmitSerializer(submission).data,
                 "errors": None,
             },
@@ -73,6 +71,16 @@ class VoiceSubmissionViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "updated_at"]
     ordering = ["-created_at"]
 
+    def perform_create(self, serializer):
+        submission = serializer.save()
+        log_action(
+            self.request.user,
+            ActivityLog.Action.CREATE,
+            model_name="VoiceSubmission",
+            object_id=submission.id,
+            request=self.request,
+        )
+
     def perform_update(self, serializer):
         old_status = serializer.instance.status
         submission = serializer.save()
@@ -85,3 +93,21 @@ class VoiceSubmissionViewSet(viewsets.ModelViewSet):
                 details={"from": old_status, "to": submission.status},
                 request=self.request,
             )
+        else:
+            log_action(
+                self.request.user,
+                ActivityLog.Action.UPDATE,
+                model_name="VoiceSubmission",
+                object_id=submission.id,
+                request=self.request,
+            )
+
+    def perform_destroy(self, instance):
+        log_action(
+            self.request.user,
+            ActivityLog.Action.DELETE,
+            model_name="VoiceSubmission",
+            object_id=instance.id,
+            request=self.request,
+        )
+        instance.delete()

@@ -82,8 +82,14 @@ export default function EbookDetailPage() {
             )}
             {data.course && (
               <>
-                <dt className="text-slate-500">Course</dt>
+                <dt className="text-slate-500">Program</dt>
                 <dd className="text-slate-900">{data.course}</dd>
+              </>
+            )}
+            {data.subject && (
+              <>
+                <dt className="text-slate-500">Subject</dt>
+                <dd className="text-slate-900">{data.subject}</dd>
               </>
             )}
             <dt className="text-slate-500">Added</dt>

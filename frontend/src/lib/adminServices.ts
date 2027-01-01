@@ -257,6 +257,7 @@ export interface BookPayload {
   category?: string
   year_level?: string
   course?: string
+  subject?: string
   pages?: number | null
   is_active?: boolean
   order?: number

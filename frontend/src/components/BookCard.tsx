@@ -60,10 +60,11 @@ export default function BookCard({ book }: { book: Book }) {
             {book.description}
           </p>
         )}
-        {(book.year_level || book.course || book.pages != null) && (
+        {(book.year_level || book.course || book.subject || book.pages != null) && (
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
             {book.year_level && <span>{book.year_level} Year</span>}
             {book.course && <span>{book.course}</span>}
+            {book.subject && <span>{book.subject}</span>}
             {book.pages != null && <span>{book.pages} pages</span>}
           </p>
         )}
